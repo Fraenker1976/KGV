@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kraftgrößenverfahren ebener Stabtragwerke – Lehrprogramm Statik</title>
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--ink:#000;--muted:#000;--line:#d9dde5;--acc:#1f5fbf;--acc2:#e8f0fc;--ok:#1d8a4e;--okbg:#e6f5ec;--warn:#b7541a;--warnbg:#fdf0e6;--err:#b3261e;--errbg:#fdecea;--x:#c62828;--m:#1f5fbf;--n:#2e7d32;--v:#8e44ad;--def:#d35400}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;}
+body{display:flex;flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+header{display:flex;align-items:center;flex-wrap:wrap;row-gap:4px;gap:10px;padding:6px 12px;background:#fff;border-bottom:1px solid var(--line);min-height:58px;flex:none}
+header .title{line-height:1.15;min-width:170px}
+header .title b{font-size:15px;display:block}
+header .title span{font-size:11.5px;color:var(--muted)}
+#projIn{display:block;width:230px;height:3.05em;box-sizing:border-box;min-width:150px;min-height:22px;max-height:160px;resize:both;margin-top:3px;font:inherit;font-size:12.5px;line-height:1.3;padding:2px 7px;border:1px solid var(--line);border-radius:6px;color:#000}
+#projIn:focus{outline:2px solid #a9c3ec;border-color:#a9c3ec}
+nav.steps{display:flex;gap:4px;flex:1;justify-content:center}
+nav.steps button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:76px;height:46px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;color:#000;padding:2px}
+nav.steps button svg{width:22px;height:22px}
+nav.steps button small{font-size:10px;line-height:1;margin-top:2px}
+nav.steps button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+nav.steps button.done:not(.on){color:#000;background:#eef8f2;border-color:#9fd3b4}
+nav.steps button:disabled{opacity:.35;cursor:not-allowed}
+nav.steps .sep{align-self:center;color:#b6bcc8}
+.filebar{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+nav.steps{min-width:0}
+@media (max-width:1560px){nav.steps button{width:62px}nav.steps button small{font-size:9px}nav.steps .sep{display:none}.filebar .ib{width:33px;height:33px}.filebar .ib svg{width:18px;height:18px}}
+@media (max-width:1320px){nav.steps button{width:44px}nav.steps button small{display:none}#projIn{width:170px}}
+@media (max-width:1050px){.filebar .ib{width:30px;height:30px}nav.steps button{width:38px;height:40px}}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer;padding:0}
+.ib svg{width:20px;height:20px}
+.ib:hover{background:var(--acc2);border-color:#a9c3ec}
+.ib.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.ib.sm{width:28px;height:28px}.ib.sm svg{width:16px;height:16px}
+.ib.danger:hover{background:var(--errbg);border-color:#f0b4ae}
+.ib:disabled{opacity:.35;cursor:not-allowed}
+main{display:flex;flex:1;min-height:0}
+#tools{width:52px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;overflow-y:auto}
+#tools .grp{display:flex;flex-direction:column;gap:4px;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+#tools .grp:last-child{border-bottom:none}
+#cwrap{flex:1;position:relative;overflow:hidden;background:#fbfcfd}
+#cv{width:100%;height:100%;display:block;user-select:none;touch-action:none}
+#viewbar{position:absolute;right:10px;top:10px;display:flex;gap:4px;background:rgba(255,255,255,.92);padding:4px;border-radius:10px;border:1px solid var(--line)}
+#dispbar{position:absolute;left:10px;top:10px;display:flex;gap:4px;background:rgba(255,255,255,.92);padding:4px;border-radius:10px;border:1px solid var(--line)}
+#dispbar:empty{display:none}
+#status{position:absolute;left:0;right:0;bottom:0;padding:4px 10px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.92);border-top:1px solid var(--line);display:flex;gap:16px}
+#status .hint{color:var(--ink)}
+#panel{width:400px;background:#fff;border-left:1px solid var(--line);overflow-y:auto;padding:12px 14px 40px}
+body.wide #panel{width:620px}
+#panel h2{font-size:16px;margin:2px 0 8px}
+#panel h3{font-size:14px;margin:14px 0 6px}
+#panel p{margin:6px 0;line-height:1.45}
+.box{border-radius:8px;padding:8px 10px;margin:8px 0;line-height:1.45}
+.info{background:var(--acc2);border:1px solid #c7d8f3}
+.okb{background:var(--okbg);border:1px solid #a9dcbd;color:#000}
+.warnb{background:var(--warnbg);border:1px solid #f2c9a8;color:#000}
+.errb{background:var(--errbg);border:1px solid #f0b4ae;color:#000}
+.didak{background:#fffbea;border:1px solid #f1df9c}
+.didak b.t{display:block;margin-bottom:2px}
+table.t{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}
+table.t th,table.t td{border:1px solid var(--line);padding:3px 5px;text-align:right}
+table.t th{background:#f3f5f9;font-weight:600}
+table.t td.l,table.t th.l{text-align:left}
+.fld{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:6px 0}
+.fld label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:2px}
+.fld input,.fld select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:#fff;width:100%}
+.fld .full{grid-column:1/3}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.loadcard{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;background:#fafbfc}
+.loadcard .hd{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:12.5px}
+.hinge td{text-align:center}
+.xchip{display:flex;align-items:center;gap:8px;border:1px solid #f0c1bd;background:#fff6f5;border-radius:8px;padding:5px 8px;margin:4px 0}
+.xchip b{color:#000;min-width:24px}
+.xchip span{flex:1;font-size:12.5px}
+.cntin{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.cntin label{display:flex;flex-direction:column;align-items:center;font-size:13px;gap:2px}
+.cntin input{width:100%;text-align:center;font-size:16px;padding:4px;border:1px solid var(--line);border-radius:6px}
+.cntin input.good{border-color:var(--ok);background:var(--okbg)}
+.cntin input.alt{border-color:#e0a800;background:#fff7d6}
+.cntin input.bad{border-color:var(--err);background:var(--errbg)}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:17px;text-align:center;margin:8px 0}
+.mat{display:inline-flex;align-items:center;gap:6px;font-family:"Cambria Math","Times New Roman",serif;font-size:14.5px;flex-wrap:wrap;justify-content:center}
+.mat table{border-collapse:collapse;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:4px}
+.mat td{padding:2px 8px;text-align:right;white-space:nowrap}
+.eqline{font-family:"Cambria Math","Times New Roman",serif;font-size:14.5px;margin:3px 0;white-space:nowrap;overflow-x:auto}
+details{margin:6px 0;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+details summary{cursor:pointer;font-weight:600;font-size:13px}
+.subtabs{display:flex;gap:6px;margin:6px 0}
+.subtabs button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-weight:600;color:#000}
+.subtabs button.on{background:#fbe3ee;color:#000;border-color:var(--x);border-width:2px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:#1d2330;color:#fff;font-size:12px;padding:6px 8px;border-radius:6px;max-width:280px;line-height:1.35;display:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#tip b{display:block;margin-bottom:2px}
+#pop{position:absolute;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:6px;display:none}
+#pop .ttl{font-size:12px;font-weight:600;padding:2px 4px 6px}
+#pop .bts{display:flex;gap:4px}
+#modal{position:fixed;inset:0;background:rgba(20,25,35,.45);display:none;align-items:center;justify-content:center;z-index:60}
+#modal .in{background:#fff;border-radius:12px;max-width:820px;width:92%;max-height:86vh;overflow:auto;padding:18px 22px;position:relative}
+#modal .in h2{margin-top:0}
+#modal .close{position:absolute;right:12px;top:12px}
+.legend{display:grid;grid-template-columns:40px 1fr;gap:6px 10px;align-items:center;font-size:13px}
+.legend svg{width:34px;height:34px}
+.kv{font-size:12.5px;color:var(--muted)}
+.big{font-size:18px;font-weight:700}
+.nowrap{white-space:nowrap}
+.xr{color:var(--x);font-weight:700}
+input[type=checkbox]{width:16px;height:16px}
+a{color:#000}
+input,select{color:#000}
+#report{display:none}
+body.touch .ib{width:46px;height:46px}body.touch .ib svg{width:26px;height:26px}
+body.touch .ib.sm{width:40px;height:40px}body.touch .ib.sm svg{width:22px;height:22px}
+body.touch #tools{width:62px}body.touch nav.steps button{height:50px}
+body.touch .fld input,body.touch .fld select{padding:8px;font-size:15px}body.touch input[type=checkbox]{width:22px;height:22px}
+body.touch #cv{touch-action:none}
+@page{size:A4;margin:14mm 12mm 18mm}
+@media print{
+ html,body{height:auto;background:#fff;display:block;overflow:visible}
+ body>*:not(#report){display:none!important}
+ #report{display:block;color:#000;font-size:10.5pt}
+ #report h2{font-size:14pt;border-bottom:1.5px solid #000;padding-bottom:2px;margin:16px 0 6px;break-after:avoid}
+ #report h3{font-size:11.5pt;margin:10px 0 4px;break-after:avoid}
+ #report .rhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:8px}
+ #report .rt{font-size:16pt;font-weight:700}#report .rr{text-align:right;font-size:9.5pt}
+ #report figure{margin:6px 0;break-inside:avoid;border:1px solid #bbb;padding:4px}
+ #report figcaption{font-size:9pt;text-align:center;margin-top:2px}
+ #report svg.fig{width:100%;height:auto;display:block}
+ #report .cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+ #report table.t{font-size:9pt;break-inside:avoid}
+ #report table.t th{background:#eee}
+ #report .fm{font-family:"Cambria Math","Times New Roman",serif;font-size:12pt;text-align:center;margin:6px 0}
+ #report .cap{font-weight:600;margin:8px 0 2px;font-size:10pt}
+ #report .note{border:1px solid #000;padding:6px}
+ #report .matc{text-align:center;margin:6px 0}
+ #report .rset td{text-align:left}
+ #report .keep{break-inside:avoid;page-break-inside:avoid}
+ #report .toc{margin-bottom:10px;border:1px solid #bbb;padding:2px 12px}
+ #report .toc ol{line-height:1.9;font-size:11.5pt}
+ #report .toc a{color:#000;text-decoration:none}
+ #report .rfoot{display:none}
+ #report .rend{margin-top:14px;font-size:9pt;text-align:center}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="title"><b>Kraftgrößenverfahren</b><textarea id="projIn" rows="2" placeholder="Projekt / Bezeichnung …" data-tip="<b>Projekt</b>Freitext zur Bezeichnung des Systems – erscheint im Ausdruckprotokoll und als Dateiname-Vorschlag beim Speichern. Größe über die Ecke unten rechts ziehen."></textarea></div>
+  <nav class="steps" id="steps"></nav>
+  <div class="filebar" id="filebar"></div>
+</header>
+<main>
+  <aside id="tools"></aside>
+  <section id="cwrap">
+    <svg id="cv" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="dispbar"></div>
+    <div id="viewbar"></div>
+    <div id="pop"></div>
+    <div id="status"><span id="coord">x = – · z = –</span><span class="hint" id="hint"></span><span id="ver" style="margin-left:auto;white-space:nowrap"></span></div>
+  </section>
+  <aside id="panel"></aside>
+</main>
+<div id="tip"></div>
+<div id="report"></div>
+<div id="modal"><div class="in" id="modalin"></div></div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<script>
+/* ===================== Rechenkern Kraftgrößenverfahren =====================
+   Koordinaten: x nach rechts, z nach unten. Drehsinn/Momente: positiv im Uhrzeigersinn.
+   Stab: lokales x von Knoten a nach Knoten e, lokales z = x um 90° im Uhrzeigersinn gedreht
+   (gestrichelte Faser auf der +z-Seite). N>0 Zug, M>0 Zug an der gestrichelten Faser.
+   Unbekannte: Kräfte, die der Knoten auf das Stabende ausübt (lokal n, v, m) und Lagerreaktionen.
+   Gleichgewicht: A·u + f = 0  (Zeilen: Knoten x,z,(φ); Stab x,z,M um Stabanfang)
+============================================================================ */
+const KGV = (function () {
+  const EPS = 1e-9;
+
+  function nodeMap(model) { const m = {}; model.nodes.forEach(n => m[n.id] = n); return m; }
+
+  function geom(model, mem, nm) {
+    nm = nm || nodeMap(model);
+    const A = nm[mem.n1], B = nm[mem.n2];
+    const dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz);
+    const c = dx / L, s = dz / L;
+    return { A, B, L, c, s, ex: [c, s], ez: [-s, c] };
+  }
+
+  function supComps(type) { return type === 'fix' ? [0, 1, 2] : type === 'pin' ? [0, 1] : type === 'roller' ? [1] : []; }
+  function supDir(angleDeg, comp) {
+    const a = angleDeg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    if (comp === 0) return [ca, sa];
+    if (comp === 1) return [-sa, ca];
+    return null;
+  }
+  const COMPS = ['N', 'V', 'M'];
+
+  /* ---------- Stablasten in lokale Komponenten ---------- */
+  function memberLoads(mem, g) {
+    const dist = [], pts = []; let kT = 0, eT = 0;
+    const toLocal = (gx, gz) => [gx * g.c + gz * g.s, -gx * g.s + gz * g.c];
+    (mem.loads || []).forEach(ld => {
+      if (ld.type === 'q') {
+        let a = Math.max(0, +ld.a || 0), b = (ld.b === '' || ld.b == null) ? g.L : Math.min(g.L, +ld.b);
+        if (!(b > a + 1e-12)) return;
+        const conv = q => {
+          switch (ld.dir) {
+            case 'lz': return [0, q];
+            case 'lx': return [q, 0];
+            case 'gz': return toLocal(0, q);
+            case 'gzp': return toLocal(0, q * Math.abs(g.c));
+            case 'gx': return toLocal(q, 0);
+            case 'gxp': return toLocal(q * Math.abs(g.s), 0);
+          } return [0, q];
+        };
+        const pa = conv(+ld.qa || 0), pb = conv(+ld.qb || 0);
+        dist.push({ a, b, pxa: pa[0], pxb: pb[0], pza: pa[1], pzb: pb[1] });
+      } else if (ld.type === 'P') {
+        const a = Math.min(g.L, Math.max(0, +ld.a || 0)); const P = +ld.P || 0;
+        let p;
+        switch (ld.dir) { case 'lz': p = [0, P]; break; case 'lx': p = [P, 0]; break; case 'gx': p = toLocal(P, 0); break; default: p = toLocal(0, P); }
+        pts.push({ a, px: p[0], pz: p[1] });
+      } else if (ld.type === 'T') {
+        const al = +mem.alphaT || 1.2e-5, h = +mem.h || 0.3;
+        kT += al * (+ld.dT || 0) / h; eT += al * (+ld.TN || 0);
+      }
+    });
+    return { dist, pts, kT, eT };
+  }
+
+  function loadResultants(ml) { // Summen (lokal) und Moment um Stabanfang (Uhrzeigersinn)
+    let Fx = 0, Fz = 0, M = 0;
+    ml.dist.forEach(d => {
+      const l = d.b - d.a, kx = (d.pxb - d.pxa) / l, kz = (d.pzb - d.pza) / l;
+      Fx += d.pxa * l + kx * l * l / 2; Fz += d.pza * l + kz * l * l / 2;
+      M += d.a * (d.pza * l + kz * l * l / 2) + d.pza * l * l / 2 + kz * l * l * l / 3;
+    });
+    ml.pts.forEach(p => { Fx += p.px; Fz += p.pz; M += p.a * p.pz; });
+    return { Fx, Fz, M };
+  }
+
+  /* ---------- System aufstellen ---------- */
+  function build(model) {
+    const nm = nodeMap(model);
+    const warnings = [];
+    const ends = {}; model.nodes.forEach(n => ends[n.id] = []);
+    model.members.forEach(m => { ends[m.n1].push({ m, end: 's' }); ends[m.n2].push({ m, end: 'e' }); });
+    const active = model.nodes.filter(n => ends[n.id].length > 0);
+    const rows = [], nodeRows = {}, memRows = {};
+    const hingeNode = {};
+    active.forEach(n => {
+      const allM = ends[n.id].every(e => e.m.rel[e.end].M);
+      const hasMomLoad = Math.abs(+(n.loads && n.loads.M) || 0) > 0;
+      const fix = n.support && n.support.type === 'fix';
+      hingeNode[n.id] = allM && !fix && !hasMomLoad;
+      if (allM && hasMomLoad && !fix) warnings.push(`Knoten ${n.id}: Momentenlast an einem Gelenkknoten kann nicht aufgenommen werden.`);
+      nodeRows[n.id] = { x: rows.length, z: rows.length + 1, p: hingeNode[n.id] ? -1 : rows.length + 2 };
+      rows.push({ kind: 'node', id: n.id, dir: 'x' }, { kind: 'node', id: n.id, dir: 'z' });
+      if (!hingeNode[n.id]) rows.push({ kind: 'node', id: n.id, dir: 'φ' });
+    });
+    const geoms = {};
+    model.members.forEach(m => {
+      geoms[m.id] = geom(model, m, nm);
+      memRows[m.id] = { x: rows.length, z: rows.length + 1, p: rows.length + 2 };
+      rows.push({ kind: 'mem', id: m.id, dir: 'x' }, { kind: 'mem', id: m.id, dir: 'z' }, { kind: 'mem', id: m.id, dir: 'φ' });
+    });
+    const cols = [];
+    model.members.forEach(m => ['s', 'e'].forEach(end => COMPS.forEach(c => {
+      if (!m.rel[end][c]) cols.push({ kind: 'end', mid: m.id, end, comp: c });
+    })));
+    active.forEach(n => { if (n.support) supComps(n.support.type).forEach(c => cols.push({ kind: 'sup', nid: n.id, comp: c })); });
+    const E = rows.length, U = cols.length;
+    const A = []; for (let i = 0; i < E; i++) A.push(new Array(U).fill(0));
+    cols.forEach((col, j) => {
+      if (col.kind === 'end') {
+        const m = model.members.find(mm => mm.id === col.mid), g = geoms[m.id];
+        const nid = col.end === 's' ? m.n1 : m.n2;
+        const r = col.end === 's' ? [0, 0] : [g.B.x - g.A.x, g.B.z - g.A.z];
+        const mr = memRows[m.id], nr = nodeRows[nid];
+        if (col.comp === 'M') {
+          A[mr.p][j] += 1; if (nr.p >= 0) A[nr.p][j] -= 1;
+        } else {
+          const v = col.comp === 'N' ? g.ex : g.ez;
+          A[mr.x][j] += v[0]; A[mr.z][j] += v[1]; A[mr.p][j] += r[0] * v[1] - r[1] * v[0];
+          A[nr.x][j] -= v[0]; A[nr.z][j] -= v[1];
+        }
+      } else {
+        const n = nm[col.nid], nr = nodeRows[n.id];
+        if (col.comp === 2) A[nr.p][j] += 1;
+        else { const d = supDir(n.support.angle || 0, col.comp); A[nr.x][j] += d[0]; A[nr.z][j] += d[1]; }
+      }
+    });
+    const f = new Array(E).fill(0);
+    active.forEach(n => {
+      const L = n.loads || {}; const nr = nodeRows[n.id];
+      f[nr.x] += +L.Fx || 0; f[nr.z] += +L.Fz || 0;
+      if (nr.p >= 0) f[nr.p] += +L.M || 0;
+    });
+    const mloads = {};
+    model.members.forEach(m => {
+      const g = geoms[m.id], ml = memberLoads(m, g); mloads[m.id] = ml;
+      const R = loadResultants(ml), mr = memRows[m.id];
+      f[mr.x] += R.Fx * g.c - R.Fz * g.s; f[mr.z] += R.Fx * g.s + R.Fz * g.c; f[mr.p] += R.M;
+    });
+    model.nodes.forEach(n => { if (!ends[n.id].length) warnings.push(`Knoten ${n.id} ist mit keinem Stab verbunden und wird ignoriert.`); });
+    return { model, nm, rows, cols, A, f, E, U, nodeRows, memRows, geoms, mloads, hingeNode, ends, active, warnings };
+  }
+
+  /* ---------- Lineare Algebra ---------- */
+  function rref(M, tol) {
+    const R = M.map(r => r.slice()); const m = R.length, n = m ? R[0].length : 0; const piv = [];
+    let scale = 0; R.forEach(r => r.forEach(v => scale = Math.max(scale, Math.abs(v)))); tol = (tol || 1e-9) * Math.max(1, scale);
+    let row = 0;
+    for (let c = 0; c < n && row < m; c++) {
+      let best = row; for (let i = row + 1; i < m; i++) if (Math.abs(R[i][c]) > Math.abs(R[best][c])) best = i;
+      if (Math.abs(R[best][c]) <= tol) continue;
+      [R[row], R[best]] = [R[best], R[row]];
+      const p = R[row][c]; for (let k = c; k < n; k++) R[row][k] /= p;
+      for (let i = 0; i < m; i++) if (i !== row && R[i][c] !== 0) { const fct = R[i][c]; for (let k = c; k < n; k++) R[i][k] -= fct * R[row][k]; }
+      piv.push(c); row++;
+    }
+    return { R, piv };
+  }
+  function rank(M) { if (!M.length || !M[0].length) return 0; return rref(M).piv.length; }
+  function transpose(M, n) { const m = M.length; n = n != null ? n : (m ? M[0].length : 0); const T = []; for (let j = 0; j < n; j++) { T.push(new Array(m)); for (let i = 0; i < m; i++) T[j][i] = M[i][j]; } return T; }
+  function nullspace(M, ncols) {
+    const n = ncols != null ? ncols : (M.length ? M[0].length : 0);
+    if (!M.length) { const B = []; for (let i = 0; i < n; i++) { const v = new Array(n).fill(0); v[i] = 1; B.push(v); } return B; }
+    const { R, piv } = rref(M); const free = []; for (let c = 0; c < n; c++) if (!piv.includes(c)) free.push(c);
+    return free.map(fc => { const v = new Array(n).fill(0); v[fc] = 1; piv.forEach((pc, i) => v[pc] = -R[i][fc]); return v; });
+  }
+  function solve(Ain, b) {
+    const n = Ain.length; if (!n) return [];
+    const M = Ain.map((r, i) => r.concat([b[i]]));
+    let scale = 0; Ain.forEach(r => r.forEach(v => scale = Math.max(scale, Math.abs(v))));
+    for (let c = 0; c < n; c++) {
+      let best = c; for (let i = c + 1; i < n; i++) if (Math.abs(M[i][c]) > Math.abs(M[best][c])) best = i;
+      if (Math.abs(M[best][c]) < 1e-10 * Math.max(1, scale)) return null;
+      [M[c], M[best]] = [M[best], M[c]];
+      for (let i = c + 1; i < n; i++) { const fct = M[i][c] / M[c][c]; if (fct) for (let k = c; k <= n; k++) M[i][k] -= fct * M[c][k]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let k = i + 1; k < n; k++) s -= M[i][k] * x[k]; x[i] = s / M[i][i]; }
+    return x;
+  }
+
+  /* ---------- Abzählkriterium & Rangprüfung ---------- */
+  // Abzählkriterium mit Scheiben: biegesteif verbundene Stäbe bilden eine Scheibe;
+  // geteilt wird nur an Gelenken. Geschlossene biegesteife Ringe werden aufgeschnitten (+3 je Ring).
+  function count(sys) {
+    const { model } = sys; let r = 0; const sup = [];
+    sys.active.forEach(n => { if (n.support) { const k = supComps(n.support.type).length; r += k; sup.push({ id: n.id, type: n.support.type, k }); } });
+    const rigid = e => !COMPS.some(c => e.m.rel[e.end][c]);
+    const cOf = e => COMPS.filter(c => !e.m.rel[e.end][c]).length;
+    // Union-Find über Stäbe
+    const par = {}; model.members.forEach(m => par[m.id] = m.id);
+    const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+    sys.active.forEach(n => { const rs = sys.ends[n.id].filter(rigid); for (let i = 1; i < rs.length; i++) { const a = find(rs[0].m.id), b = find(rs[i].m.id); if (a !== b) par[a] = b; } });
+    const roots = []; model.members.forEach(m => { const f = find(m.id); if (!roots.includes(f)) roots.push(f); });
+    const ROM = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
+    const discs = roots.map((rt, i) => ({ id: i, name: ROM[i] || String(i + 1), members: model.members.filter(m => find(m.id) === rt).map(m => m.id) }));
+    const discOf = {}; discs.forEach(d => d.members.forEach(mid => discOf[mid] = d));
+    // Ringe: Graph je Scheibe aus Knoten (mit biegesteifer Gruppe) und Stäben, Kanten = biegesteife Stabenden
+    const rings = [];
+    discs.forEach(d => {
+      const seen = new Set(); const edges = [];
+      d.members.forEach(mid => { const m = model.members.find(mm => mm.id === mid); ['s', 'e'].forEach(end => { if (rigid({ m, end })) edges.push({ mid, nid: end === 's' ? m.n1 : m.n2 }); }); });
+      // Spannbaum (Union-Find über Ecken 'm'+id und 'n'+id); Kanten, die einen Kreis schließen = Schnittstellen
+      const p2 = {}; const f2 = x => { if (p2[x] === undefined) p2[x] = x; while (p2[x] !== x) { p2[x] = p2[p2[x]]; x = p2[x]; } return x; };
+      edges.forEach(e => { const a = f2('m' + e.mid), b = f2('n' + e.nid); if (a === b) rings.push({ disc: d.name, mid: e.mid, nid: e.nid }); else p2[a] = b; });
+    });
+    let v = 0; const nodes = [];
+    sys.active.forEach(n => {
+      const es = sys.ends[n.id]; const rs = es.filter(rigid), rel = es.filter(e => !rigid(e));
+      const parts = [];
+      if (rs.length) parts.push({ desc: `biegesteifer Anschluss (Scheibe ${discOf[rs[0].m.id].name}: Stab ${rs.map(e => e.m.id).join(', ')})`, c: 3, rigid: true });
+      rel.forEach(e => parts.push({ desc: `Stab ${e.m.id} (Scheibe ${discOf[e.m.id].name}), ${COMPS.filter(c => e.m.rel[e.end][c]).join('/')}-Gelenk`, c: cOf(e) }));
+      const cn = rs.length ? 3 : (sys.hingeNode[n.id] ? 2 : 3);
+      const sum = parts.reduce((s, q) => s + q.c, 0); const vv = sum - cn; v += vv;
+      nodes.push({ id: n.id, k: es.length, parts, sum, cn, v: vv, joint: parts.length > 1 || (parts.length === 1 && !parts[0].rigid) });
+    });
+    const vR = 3 * rings.length; v += vR;
+    const p = discs.length;
+    return { r, v, p, ns: r + v - 3 * p, sup, nodes, discs, rings, vR };
+  }
+
+  function analyze(model) {
+    const sys = build(model);
+    const R = rank(sys.A);
+    const ns = sys.U - R, kin = sys.E - R;
+    const cnt = count(sys);
+    let modes = [];
+    if (kin > 0) modes = nullspace(transpose(sys.A, sys.U), sys.E);
+    return { sys, R, ns, kin, cnt, modes };
+  }
+
+  function colIndexOf(sys, x) {
+    return sys.cols.findIndex(c => x.kind === 'sup' ? (c.kind === 'sup' && c.nid === x.nid && c.comp === x.comp) : (c.kind === 'end' && c.mid === x.mid && c.end === x.end && c.comp === x.comp));
+  }
+
+  function primary(sys, xs) {
+    const xc = xs.map(x => colIndexOf(sys, x));
+    if (xc.some(i => i < 0)) return { error: 'Ungültige Freisetzung.' };
+    const keep = []; for (let j = 0; j < sys.U; j++) if (!xc.includes(j)) keep.push(j);
+    const A0 = sys.A.map(r => keep.map(j => r[j]));
+    const R0 = keep.length ? rank(A0) : 0;
+    const kin = sys.E - R0, ns = keep.length - R0;
+    let modes = [];
+    if (kin > 0) modes = nullspace(transpose(A0, keep.length), sys.E);
+    return { xc, keep, A0, R0, kin, ns, modes, ok: kin === 0 && ns === 0 };
+  }
+
+  // Vorschlag eines Grundsystems: Spalten in Bevorzugungsreihenfolge behalten
+  function suggest(sys) {
+    const pr = c => c.kind === 'sup' ? (c.comp === 2 ? 3 : 0) : (c.comp === 'M' ? 4 : 1);
+    const order = sys.cols.map((c, j) => j).sort((a, b) => pr(sys.cols[a]) - pr(sys.cols[b]));
+    const keep = []; let curR = 0;
+    for (const j of order) {
+      const t = keep.concat([j]); const M = sys.A.map(r => t.map(k => r[k]));
+      const rr = rank(M); if (rr > curR) { keep.push(j); curR = rr; }
+    }
+    const X = []; for (let j = 0; j < sys.U; j++) if (!keep.includes(j)) X.push(j);
+    // M-Freisetzungen zuerst, danach nach Index
+    X.sort((a, b) => (pr(sys.cols[b]) - pr(sys.cols[a])) || a - b);
+    return X.map(j => { const c = sys.cols[j]; return c.kind === 'sup' ? { kind: 'sup', nid: c.nid, comp: c.comp } : { kind: 'end', mid: c.mid, end: c.end, comp: c.comp }; });
+  }
+
+  /* ---------- Zustand lösen ---------- */
+  function solveState(sys, pr, Xvals, withLoads) {
+    const rhs = new Array(sys.E).fill(0);
+    for (let i = 0; i < sys.E; i++) {
+      let s = withLoads ? sys.f[i] : 0;
+      pr.xc.forEach((j, k) => s += sys.A[i][j] * (Xvals[k] || 0));
+      rhs[i] = -s;
+    }
+    const u0 = solve(pr.A0, rhs); if (!u0) return null;
+    const u = new Array(sys.U).fill(0);
+    pr.keep.forEach((j, k) => u[j] = u0[k]); pr.xc.forEach((j, k) => u[j] = Xvals[k] || 0);
+    return u;
+  }
+
+  function memberState(sys, u, mid, withLoads, withTemp) {
+    const m = sys.model.members.find(mm => mm.id === mid), g = sys.geoms[mid];
+    const val = (end, comp) => { const j = sys.cols.findIndex(c => c.kind === 'end' && c.mid === mid && c.end === end && c.comp === comp); return j >= 0 ? u[j] : 0; };
+    const st = { m, g, L: g.L, ns: val('s', 'N'), vs: val('s', 'V'), ms: val('s', 'M'), loads: withLoads ? sys.mloads[mid] : null, kT: 0, eT: 0 };
+    if (withTemp) { st.kT = sys.mloads[mid].kT; st.eT = sys.mloads[mid].eT; }
+    const br = [0, g.L]; const ml = sys.mloads[mid];
+    if (withLoads) { ml.dist.forEach(d => br.push(d.a, d.b)); ml.pts.forEach(p => br.push(p.a)); }
+    st.breaks = Array.from(new Set(br.map(v => Math.round(v * 1e9) / 1e9))).filter(v => v >= 0 && v <= g.L).sort((a, b) => a - b);
+    return st;
+  }
+
+  function forcesAt(st, x) {
+    let N = -st.ns, V = -st.vs, M = st.ms - x * st.vs;
+    if (st.loads) {
+      st.loads.dist.forEach(d => {
+        if (x <= d.a) return; const l = d.b - d.a, t = Math.min(x, d.b) - d.a;
+        const kx = (d.pxb - d.pxa) / l, kz = (d.pzb - d.pza) / l;
+        N -= d.pxa * t + kx * t * t / 2; V -= d.pza * t + kz * t * t / 2;
+        M += d.pza * t * t / 2 + kz * t * t * t / 3 + (d.a - x) * (d.pza * t + kz * t * t / 2);
+      });
+      st.loads.pts.forEach(p => { if (x > p.a) { N -= p.px; V -= p.pz; M += (p.a - x) * p.pz; } });
+    }
+    return { N, V, M };
+  }
+
+  const GX = [-0.9061798459386640, -0.5384693101056831, 0, 0.5384693101056831, 0.9061798459386640];
+  const GW = [0.2369268850561891, 0.4786286704993665, 0.5688888888888889, 0.4786286704993665, 0.2369268850561891];
+  function integ(fn, breaks, lo, hi) {
+    let s = 0; const b = breaks.filter(v => v > lo && v < hi); const pts = [lo].concat(b, [hi]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], c = pts[i + 1]; if (c - a < 1e-14) continue; const h = (c - a) / 2, mm = (a + c) / 2;
+      for (let k = 0; k < 5; k++) s += GW[k] * h * fn(mm + h * GX[k]);
+    }
+    return s;
+  }
+  function mergeBreaks(a, b) { return Array.from(new Set(a.concat(b))).sort((x, y) => x - y); }
+
+  /* ---------- δ-Zahlen (Arbeitssatz) ---------- */
+  function deltaParts(sys, sti, stk, opts, withTemp) { // Liste der Beiträge je Stab
+    const EIc = opts.EIc;
+    return sys.model.members.map(m => {
+      const a = sti[m.id], b = stk[m.id]; const EI = (+m.EIk || 1) * EIc; const EA = +m.EA || 1e12;
+      const br = mergeBreaks(a.breaks, b.breaks);
+      const mm = integ(x => forcesAt(a, x).M * forcesAt(b, x).M, br, 0, a.L) / EI;
+      const nn = opts.withN ? integ(x => forcesAt(a, x).N * forcesAt(b, x).N, br, 0, a.L) / EA : 0;
+      let tm = 0, tn = 0;
+      if (withTemp) { tm = b.kT ? b.kT * integ(x => forcesAt(a, x).M, br, 0, a.L) : 0; tn = b.eT ? b.eT * integ(x => forcesAt(a, x).N, br, 0, a.L) : 0; }
+      return { mid: m.id, mm, nn, tm, tn, sum: mm + nn + tm + tn, EIk: +m.EIk || 1, L: a.L };
+    });
+  }
+
+  /* ---------- Verformungen (Kinematik) ---------- */
+  function kappaEps(st, opts) {
+    const EI = (+st.m.EIk || 1) * opts.EIc, EA = +st.m.EA || 1e12;
+    return {
+      k: x => forcesAt(st, x).M / EI + st.kT,
+      e: x => (opts.withN ? forcesAt(st, x).N / EA : 0) + st.eT
+    };
+  }
+  function deformation(sys, pr, states, opts) {
+    const e0 = pr.keep.map(j => {
+      const c = sys.cols[j]; if (c.kind !== 'end' || c.end !== 'e') return 0;
+      const st = states[c.mid], ke = kappaEps(st, opts), L = st.L;
+      if (c.comp === 'N') return integ(ke.e, st.breaks, 0, L);
+      if (c.comp === 'M') return -integ(ke.k, st.breaks, 0, L);
+      return -integ(x => (L - x) * ke.k(x), st.breaks, 0, L);
+    });
+    const AT = transpose(pr.A0, pr.keep.length);
+    const y = solve(AT, e0.map(v => -v)); if (!y) return null;
+    const gaps = pr.xc.map(j => {
+      let s = 0; for (let i = 0; i < sys.E; i++) s += sys.A[i][j] * y[i];
+      const c = sys.cols[j];
+      if (c.kind === 'end' && c.end === 'e') {
+        const st = states[c.mid], ke = kappaEps(st, opts), L = st.L;
+        if (c.comp === 'N') s += integ(ke.e, st.breaks, 0, L);
+        else if (c.comp === 'M') s += -integ(ke.k, st.breaks, 0, L);
+        else s += -integ(x => (L - x) * ke.k(x), st.breaks, 0, L);
+      }
+      return s;
+    });
+    return { y, gaps };
+  }
+  function memberRot(sys, y, st, opts, x, elastic) {
+    let ph = y[sys.memRows[st.m.id].p];
+    if (elastic) { const ke = kappaEps(st, opts); ph += -integ(ke.k, st.breaks, 0, x); }
+    return ph;
+  }
+  function memberDisp(sys, y, st, opts, x, elastic) {
+    const mr = sys.memRows[st.m.id], g = st.g;
+    let ux = y[mr.x], uz = y[mr.z], ph = y[mr.p];
+    let ue = 0, we = 0;
+    if (elastic) { const ke = kappaEps(st, opts); ue = integ(ke.e, st.breaks, 0, x); we = -integ(t => (x - t) * ke.k(t), st.breaks, 0, x); }
+    const wz = ph * x + we;
+    return [ux + wz * g.ez[0] + ue * g.ex[0], uz + wz * g.ez[1] + ue * g.ex[1]];
+  }
+
+  /* ---------- Gesamtrechnung ---------- */
+  function run(model, xs, opts) {
+    const an = analyze(model); const sys = an.sys;
+    const res = { an, sys };
+    const pr = primary(sys, xs); res.pr = pr; if (!pr.ok) return res;
+    const n = xs.length;
+    const states = [];
+    const u0 = solveState(sys, pr, new Array(n).fill(0), true);
+    const st0 = {}; model.members.forEach(m => st0[m.id] = memberState(sys, u0, m.id, true, true)); states.push({ u: u0, st: st0 });
+    for (let i = 0; i < n; i++) {
+      const X = new Array(n).fill(0); X[i] = 1;
+      const u = solveState(sys, pr, X, false); const st = {};
+      model.members.forEach(m => st[m.id] = memberState(sys, u, m.id, false, false)); states.push({ u, st });
+    }
+    res.states = states;
+    const D = [], d0 = [], Dparts = [], d0parts = [];
+    for (let i = 1; i <= n; i++) {
+      D.push([]); Dparts.push([]);
+      for (let k = 1; k <= n; k++) { const p = deltaParts(sys, states[i].st, states[k].st, opts, false); Dparts[i - 1].push(p); D[i - 1].push(p.reduce((s, q) => s + q.sum, 0)); }
+      const p0 = deltaParts(sys, states[i].st, states[0].st, opts, true); d0parts.push(p0); d0.push(p0.reduce((s, q) => s + q.sum, 0));
+    }
+    res.D = D; res.d0 = d0; res.Dparts = Dparts; res.d0parts = d0parts;
+    // Verformungen der Teilsysteme
+    res.defs = states.map(s => deformation(sys, pr, s.st, opts));
+    const X = solve(D, d0.map(v => -v));
+    res.X = X;
+    if (X) {
+      const u = u0.map((v, j) => v + X.reduce((s, xi, i) => s + xi * states[i + 1].u[j], 0));
+      const st = {}; model.members.forEach(m => st[m.id] = memberState(sys, u, m.id, true, true));
+      res.final = { u, st };
+      // Kontrolle
+      res.check = [];
+      for (let i = 1; i <= n; i++) { const p = deltaParts(sys, states[i].st, st, opts, true); res.check.push(p.reduce((s, q) => s + q.sum, 0)); }
+      // Endverformung (beliebiges Grundsystem; Kontrollverformung)
+      res.finalDef = deformation(sys, pr, st, opts);
+      // Lagerreaktionen
+      res.reactions = [];
+      sys.active.forEach(nd => {
+        if (!nd.support) return; const r = { nid: nd.id, comps: {}, Rx: 0, Rz: 0, M: 0 };
+        supComps(nd.support.type).forEach(c => {
+          const j = sys.cols.findIndex(cc => cc.kind === 'sup' && cc.nid === nd.id && cc.comp === c); const v = u[j]; r.comps[c] = v;
+          if (c === 2) r.M = v; else { const d = supDir(nd.support.angle || 0, c); r.Rx += v * d[0]; r.Rz += v * d[1]; }
+        });
+        res.reactions.push(r);
+      });
+    }
+    return res;
+  }
+
+  return { memberRot, loadResultants, build, analyze, primary, suggest, run, forcesAt, memberDisp, memberState, solveState, deformation, supComps, supDir, geom, nodeMap, rank, nullspace, solve, transpose, integ, memberLoads };
+})();
+if (typeof module !== 'undefined') module.exports = KGV;
+
+</script>
+<script>
+'use strict';
+const APP_VERSION = '1.5 (November 2026)';
+const APP_CREDIT = `Lehrprogramm Statik, Prof. F. Böhme · Version ${APP_VERSION}`;
+/* ===================== Oberfläche: Kern, Zustand, Modell ===================== */
+const $ = id => document.getElementById(id);
+const SVG = $('cv');
+
+/* ---------- Symbole ---------- */
+const IC = {
+  select: '<path d="M6 3l12 7.5-5.5 1.3L10 18z"/><path d="M12.5 11.8l4 6"/>',
+  pan: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+  member: '<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2.3" fill="currentColor"/><circle cx="19" cy="5" r="2.3" fill="currentColor"/>',
+  fix: '<path d="M12 3v10"/><path d="M4 13h16" stroke-width="3"/><path d="M6 13l-2 4M10 13l-2 4M14 13l-2 4M18 13l-2 4"/>',
+  pin: '<path d="M12 4l-7 11h14z"/><path d="M3 15h18"/><path d="M6 15l-2 4M10 15l-2 4M14 15l-2 4M18 15l-2 4"/>',
+  trashAll: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M9.5 11l5 5M14.5 11l-5 5"/>',
+  touch: '<path d="M9 11V5a1.5 1.5 0 0 1 3 0v5"/><path d="M12 10V8.5a1.5 1.5 0 0 1 3 0V11"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.8-2.4L4 15.5a1.6 1.6 0 0 1 2.4-2.1L9 15V11"/><path d="M5 4.5l-1.5-1M8 2V.8M16 4.5l1.5-1" stroke-width="1.3"/>',
+  saveAs: '<path d="M5 4h9l3 3v4"/><path d="M5 4v16h6"/><path d="M8 4v4h6V4"/><path d="M14 20l1-3.5 5-5 2.5 2.5-5 5z"/>',
+  report: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h7M9 14h7M9 17h4"/><path d="M9 7.5h3"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  delSup: '<path d="M10 5l-5 8h10z"/><path d="M3 16h14"/><path d="M5 16l-2 3M9 16l-2 3M13 16l-2 3"/><path d="M15 3l6 6M21 3l-6 6" stroke-width="2.2"/>',
+  delLoad: '<path d="M8 3v10M4.5 9.5L8 13l3.5-3.5"/><path d="M3 17h10"/><path d="M15 12l6 6M21 12l-6 6" stroke-width="2.2"/>',
+  delNode: '<circle cx="9" cy="12" r="3.2" fill="currentColor"/><path d="M2 12h3.5M12.5 12H14"/><path d="M15 9l6 6M21 9l-6 6" stroke-width="2.2"/>',
+  delMem: '<path d="M3 17L13 7"/><circle cx="3" cy="17" r="1.8" fill="currentColor"/><circle cx="13" cy="7" r="1.8" fill="currentColor"/><path d="M15 13l6 6M21 13l-6 6" stroke-width="2.2"/>',
+  editMem: '<path d="M3 18L13 8"/><circle cx="3" cy="18" r="1.8" fill="currentColor"/><circle cx="13" cy="8" r="1.8" fill="currentColor"/><circle cx="8" cy="13" r="2.4" fill="#fff"/><path d="M15 21l1-3.5 4.5-4.5 2.5 2.5-4.5 4.5z"/>',
+  editNode: '<circle cx="8" cy="9" r="3" fill="currentColor"/><path d="M3 9h2M11 9h2M8 4v2M8 12v2" stroke-width="1.4"/><path d="M14 21l1-3.5 4.5-4.5 2.5 2.5-4.5 4.5z"/>',
+  fontUp: '<text x="9" y="18" font-size="16" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">A</text><path d="M18 5v6M15 8h6"/>',
+  fontDown: '<text x="9" y="18" font-size="12" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">A</text><path d="M15 8h6"/>',
+  dim: '<path d="M3 13h18M4 9v8M20 9v8"/><path d="M8 11l-4 2 4 2M16 11l4 2-4 2"/><path d="M9 8h6" stroke-width="1.4"/>',
+  roller: '<path d="M12 3l-6 8h12z"/><path d="M5 14h14"/><path d="M3 17h18"/><path d="M6 17l-2 4M10 17l-2 4M14 17l-2 4M18 17l-2 4"/>',
+  hingeM: '<path d="M2 12h6M16 12h6"/><circle cx="12" cy="12" r="4"/>',
+  hingeV: '<path d="M2 12h6M16 12h6M8 7v10M16 7v10M8 9h8M8 15h8"/>',
+  hingeN: '<path d="M2 12h13M17 9v6M17 12h5M8 9h9M8 15h9"/>',
+  nodeLoad: '<circle cx="9" cy="17" r="2.3" fill="currentColor"/><path d="M9 3v10M6 10l3 3 3-3"/><path d="M15 9a5 5 0 1 1 0 9" /><path d="M15 9l2.5-1.5M15 9l1.8 2.4"/>',
+  qload: '<path d="M3 20h18"/><path d="M3 5l18 4"/><path d="M5 5.5v10M12 7v8.5M19 8.5v7"/><path d="M3.5 14l1.5 1.5L6.5 14M10.5 14l1.5 1.5 1.5-1.5M17.5 14l1.5 1.5 1.5-1.5"/>',
+  pload: '<path d="M3 20h18"/><path d="M12 3v14"/><path d="M8.5 13.5L12 17l3.5-3.5"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/>',
+  temp: '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 8v8"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/><path d="M17 5h3M17 8h2M17 11h3"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  flip: '<path d="M4 9h15l-3-3M20 15H5l3 3"/>',
+  zin: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/>',
+  zout: '<circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6"/>',
+  fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
+  new: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/>',
+  open: '<path d="M3 6h6l2 2h10v11H3z"/><path d="M12 11v5M9.5 13.5L12 11l2.5 2.5"/>',
+  save: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20V5M8 7h7M8 10h5"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7v.5"/><circle cx="12" cy="17" r=".9" fill="currentColor"/>',
+  print: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  prev: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  xsup: '<path d="M10 6l-5 8h10z"/><path d="M3 17h14"/><path d="M5 17l-2 3M9 17l-2 3M13 17l-2 3"/><path d="M15 3l6 6M21 3l-6 6" stroke="#c62828" stroke-width="2.2"/>',
+  xM: '<path d="M2 14h6M16 14h6"/><circle cx="12" cy="14" r="4"/><text x="17" y="8" font-size="8" fill="#c62828" stroke="none" font-weight="700">X</text>',
+  xV: '<path d="M2 14h6M16 14h6M8 9v10M16 9v10M8 11h8M8 17h8"/><text x="17" y="7" font-size="8" fill="#c62828" stroke="none" font-weight="700">X</text>',
+  xN: '<path d="M2 14h13M17 11v6M17 14h5M8 11h9M8 17h9"/><text x="17" y="7" font-size="8" fill="#c62828" stroke="none" font-weight="700">X</text>',
+  dM: '<path d="M3 8h18"/><path d="M3 8c3 12 15 12 18 0" fill="currentColor" fill-opacity=".18"/><text x="12" y="7" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">M</text>',
+  dN: '<path d="M3 10h18"/><path d="M3 10v6h18v-6" fill="currentColor" fill-opacity=".18"/><text x="12" y="8" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">N</text>',
+  dV: '<path d="M3 12h18"/><path d="M3 12V6l18 12v-6" fill="currentColor" fill-opacity=".18"/><text x="7" y="20" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">V</text>',
+  dDef: '<path d="M3 8h18" stroke-dasharray="2 2"/><path d="M3 8c5 9 13 9 18 0" stroke-width="2.2"/><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="21" cy="8" r="1.4" fill="currentColor"/>',
+  dR: '<path d="M12 21V9M8 13l4-4 4 4"/><path d="M5 21h14"/><text x="18" y="9" font-size="7" fill="currentColor" stroke="none" font-weight="700">R</text>',
+  label: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  s1: '<path d="M5 20V6h14v14"/><path d="M3 20h4M17 20h4"/>',
+  s2: '<text x="12" y="16" font-size="10.5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">n=?</text>',
+  s3: '<path d="M5 20V6h14v14"/><circle cx="19" cy="6" r="2.6" fill="#fff"/><path d="M3 20h4M17 20h4"/>',
+  s4: '<path d="M3 7h18"/><path d="M3 7c3 12 15 12 18 0"/><text x="12" y="23" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">0</text>',
+  s5: '<path d="M3 7h18"/><path d="M3 7l18 9"/><text x="12" y="23" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">X=1</text>',
+  s6: '<path d="M6 4H4v16h2M18 4h2v16h-2"/><text x="12" y="15" font-size="9" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">δ</text>',
+  s7: '<path d="M5 20V7h14v13"/><path d="M5 7c-2 5 2 6 0 13M19 7c2 5-2 6 0 13M5 7c5 4 9 4 14 0" stroke-width="1.3"/><path d="M3 20h4M17 20h4"/>'
+};
+function icon(n) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n] || ''}</svg>`; }
+function ib(name, tip, act, opts) {
+  opts = opts || {};
+  return `<button class="ib${opts.sm ? ' sm' : ''}${opts.on ? ' on' : ''}${opts.cls ? ' ' + opts.cls : ''}" data-tip="${esc(tip)}" data-act="${act}"${opts.dis ? ' disabled' : ''}>${icon(name)}</button>`;
+}
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+/* ---------- Zahlenformat ---------- */
+const SUP = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+function fmt(v, sig) {
+  if (v == null || !isFinite(v)) return '–';
+  sig = sig || 4; const a = Math.abs(v);
+  if (a < 1e-11) return '0';
+  let s;
+  if (a >= 1e-3 && a < 1e6) {
+    const dec = Math.min(8, Math.max(0, sig - 1 - Math.floor(Math.log10(a))));
+    s = a.toFixed(dec); if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    s = s.replace('.', ',');
+  } else {
+    const e = Math.floor(Math.log10(a)); let m = (a / Math.pow(10, e)).toFixed(sig - 1).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
+    s = m + '·10' + String(e).split('').map(c => SUP[c]).join('');
+  }
+  return (v < 0 ? '−' : '') + s;
+}
+function num(v) { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : 0; }
+
+/* ---------- Zustand ---------- */
+let model, settings, xs = [], step = 1, tool = 'select', sel = null;
+let view = { s: 46, ox: 70, oy: 60 };
+let drawStart = null, mouseW = null, mouseS = null, dragNode = null, panning = null, dragMoved = false;
+let an = null, res = null;
+const disp = { dim: true, 4: { M: true, N: false, V: false, def: false }, 5: { M: true, N: false, V: false, def: false }, 7: { M: true, N: false, V: false, def: false, R: true }, lbl: true };
+let curX = 1;
+let cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false };
+
+function blankModel() { return { project: '', nodes: [], members: [], nextNode: 1, nextMember: 1 }; }
+function defSettings() { return { grid: 1, EIc: 50000, mode: 'EI', withN: false, EA: 3e6, h: 0.3, alphaT: 1.2e-5 }; }
+function nodeById(id) { return model.nodes.find(n => n.id === id); }
+function memById(id) { return model.members.find(m => m.id === id); }
+function relBlank() { return { s: { N: 0, V: 0, M: 0 }, e: { N: 0, V: 0, M: 0 } }; }
+function engOpts() { return { EIc: settings.EIc, withN: settings.withN }; }
+
+function saveLocal() { try { localStorage.setItem('kgv_state', JSON.stringify({ model, settings, xs })); } catch (e) { } }
+function loadLocal() { try { const s = JSON.parse(localStorage.getItem('kgv_state') || 'null'); if (s && s.model) { model = s.model; settings = Object.assign(defSettings(), s.settings || {}); xs = s.xs || []; return true; } } catch (e) { } return false; }
+
+function systemOk() { return an && an.kin === 0 && an.ns >= 1 && an.ns <= 3; }
+function primaryOk() { return res && res.pr && res.pr.ok; }
+function solvedOk() { return primaryOk() && res.X; }
+
+let undoStack = [], redoStack = [], lastState = null;
+function stateStr() { return JSON.stringify({ model, xs, settings }); }
+function recordState() { const cur = stateStr(); if (lastState === null) { lastState = cur; return; } if (cur !== lastState) { undoStack.push(lastState); if (undoStack.length > 150) undoStack.shift(); redoStack = []; lastState = cur; } }
+function restoreState(str) { const d = JSON.parse(str); model = d.model; xs = d.xs || []; settings = Object.assign(defSettings(), d.settings || {}); lastState = str; drawStart = null; if (typeof hidePop === 'function') hidePop(); cleanupSel(); invalidate(true, true); }
+function cleanupSel() { if (sel && sel.kind === 'node' && !nodeById(sel.id)) sel = null; if (sel && sel.kind === 'member' && !memById(sel.id)) sel = null; }
+function undo() { if (!undoStack.length) return; redoStack.push(lastState); restoreState(undoStack.pop()); }
+function redo() { if (!redoStack.length) return; undoStack.push(lastState); restoreState(redoStack.pop()); }
+function invalidate(keepStep, noRecord) {
+  if (!noRecord) recordState();
+  if (step === 1) { cnt.checked = false; cnt.show = false; }
+  an = model.members.length ? KGV.analyze(model) : null;
+  if (an) {
+    xs = xs.filter(x => an.sys.cols.some(c => x.kind === 'sup' ? (c.kind === 'sup' && c.nid === x.nid && c.comp === x.comp) : (c.kind === 'end' && c.mid === x.mid && c.end === x.end && c.comp === x.comp)));
+    res = KGV.run(model, xs, engOpts());
+  } else { res = null; xs = []; }
+  if (!keepStep) {
+    if (step >= 3 && !systemOk()) step = an ? 2 : 1;
+    if (step >= 4 && !primaryOk()) step = 3;
+    if (step === 7 && !solvedOk()) step = 6;
+  }
+  if (curX > xs.length) curX = 1;
+  saveLocal();
+  render();
+}
+
+/* ---------- Modelloperationen ---------- */
+function findNodeAt(x, z) { return model.nodes.find(n => Math.abs(n.x - x) < 1e-6 && Math.abs(n.z - z) < 1e-6); }
+function getNode(x, z) {
+  let n = findNodeAt(x, z); if (n) return n;
+  n = { id: model.nextNode++, x, z, support: null, loads: { Fx: 0, Fz: 0, M: 0 } }; model.nodes.push(n);
+  // liegt der neue Knoten auf einem vorhandenen Stab? -> Stab teilen
+  model.members.slice().forEach(m => { const A = nodeById(m.n1), B = nodeById(m.n2); const t = onSeg(A, B, x, z); if (t > 1e-6 && t < 1 - 1e-6) splitMember(m, n, t); });
+  return n;
+}
+function onSeg(A, B, x, z) {
+  const dx = B.x - A.x, dz = B.z - A.z, L2 = dx * dx + dz * dz; const t = ((x - A.x) * dx + (z - A.z) * dz) / L2;
+  const px = A.x + t * dx, pz = A.z + t * dz; return Math.hypot(px - x, pz - z) < 1e-6 ? t : -1;
+}
+function newMember(n1, n2, tmpl) {
+  const m = { id: model.nextMember++, n1, n2, EIk: tmpl ? tmpl.EIk : 1, EA: tmpl ? tmpl.EA : settings.EA, h: tmpl ? tmpl.h : settings.h, alphaT: tmpl ? tmpl.alphaT : settings.alphaT, rel: relBlank(), loads: [] };
+  model.members.push(m); return m;
+}
+function splitMember(m, node, t) {
+  const A = nodeById(m.n1), B = nodeById(m.n2), L = Math.hypot(B.x - A.x, B.z - A.z), xs0 = t * L;
+  const m2 = newMember(node.id, m.n2, m); m2.rel.e = Object.assign({}, m.rel.e); m.rel.e = { N: 0, V: 0, M: 0 }; m.n2 = node.id;
+  const l1 = [], l2 = [];
+  m.loads.forEach(ld => {
+    if (ld.type === 'T') { l1.push(Object.assign({}, ld)); l2.push(Object.assign({}, ld)); }
+    else if (ld.type === 'P') { const a = +ld.a; if (a <= xs0) l1.push(Object.assign({}, ld)); else l2.push(Object.assign({}, ld, { a: +(a - xs0).toFixed(6) })); }
+    else {
+      const a = +ld.a || 0, b = (ld.b === '' || ld.b == null) ? L : +ld.b; const qAt = s => (+ld.qa) + ((+ld.qb) - (+ld.qa)) * (s - a) / (b - a);
+      if (a < xs0) { const bb = Math.min(b, xs0); l1.push(Object.assign({}, ld, { a, b: bb >= xs0 - 1e-9 ? '' : bb, qb: +qAt(bb).toFixed(6) })); }
+      if (b > xs0) { const aa = Math.max(a, xs0); l2.push(Object.assign({}, ld, { a: +(aa - xs0).toFixed(6), b: (ld.b === '' || ld.b == null) ? '' : +(b - xs0).toFixed(6), qa: +qAt(aa).toFixed(6) })); }
+    }
+  });
+  m.loads = l1; m2.loads = l2;
+}
+function addMember(x1, z1, x2, z2) {
+  if (Math.hypot(x2 - x1, z2 - z1) < 1e-9) return null;
+  const a = getNode(x1, z1), b = getNode(x2, z2);
+  // Knoten auf der neuen Strecke einsammeln
+  const on = model.nodes.filter(n => n !== a && n !== b).map(n => ({ n, t: onSeg(a, b, n.x, n.z) })).filter(o => o.t > 1e-6 && o.t < 1 - 1e-6).sort((p, q) => p.t - q.t).map(o => o.n);
+  const chain = [a].concat(on, [b]); let last = null;
+  for (let i = 0; i < chain.length - 1; i++) {
+    const p = chain[i], q = chain[i + 1];
+    if (model.members.some(m => (m.n1 === p.id && m.n2 === q.id) || (m.n1 === q.id && m.n2 === p.id))) continue;
+    last = newMember(p.id, q.id);
+  }
+  return last;
+}
+function deleteMember(m) {
+  model.members = model.members.filter(mm => mm !== m);
+  xs = xs.filter(x => !(x.kind === 'end' && x.mid === m.id));
+  cleanupNodes();
+}
+function deleteNode(n) {
+  model.members.filter(m => m.n1 === n.id || m.n2 === n.id).forEach(m => { model.members = model.members.filter(mm => mm !== m); });
+  model.nodes = model.nodes.filter(nn => nn !== n); cleanupNodes();
+}
+function cleanupNodes() { model.nodes = model.nodes.filter(n => model.members.some(m => m.n1 === n.id || m.n2 === n.id)); if (sel && sel.kind === 'node' && !nodeById(sel.id)) sel = null; if (sel && sel.kind === 'member' && !memById(sel.id)) sel = null; }
+
+/* ---------- Beispiele ---------- */
+function mkEx(nodes, members, setts) {
+  const md = blankModel();
+  nodes.forEach(([x, z, sup, ang, ld]) => md.nodes.push({ id: md.nextNode++, x, z, support: sup ? { type: sup, angle: ang || 0 } : null, loads: Object.assign({ Fx: 0, Fz: 0, M: 0 }, ld || {}) }));
+  members.forEach(([n1, n2, EIk, loads, rel]) => md.members.push({ id: md.nextMember++, n1, n2, EIk: EIk || 1, EA: 3e6, h: 0.3, alphaT: 1.2e-5, rel: rel || relBlank(), loads: loads || [] }));
+  return { model: md, settings: Object.assign(defSettings(), setts || {}) };
+}
+const qL = (q1, q2, dir) => ({ type: 'q', dir: dir || 'gz', qa: q1, qb: q2 == null ? q1 : q2, a: 0, b: '' });
+const EXAMPLES = [
+  { name: 'Zweifeldträger, Gleichlast (1-fach)', f: () => mkEx([[1, 3, 'pin'], [7, 3, 'roller'], [13, 3, 'roller']], [[1, 2, 1, [qL(10)]], [2, 3, 1, [qL(10)]]]) },
+  { name: 'Einseitig eingespannter Träger mit Temperatur (1-fach)', f: () => { const e = mkEx([[1, 3, 'fix', 90], [8, 3, 'roller']], [[1, 2, 1, [qL(8), { type: 'T', TN: 0, dT: 20 }]]], { EIc: 30000 }); e.model.members[0].h = 0.5; return e; } },
+  { name: 'Zweigelenkrahmen (1-fach)', f: () => mkEx([[1, 7, 'pin'], [1, 2, null, 0, { Fx: 20 }], [8, 2], [8, 7, 'pin']], [[1, 2, 1], [2, 3, 2, [qL(10)]], [4, 3, 1]]) },
+  { name: 'Handbuch-Beispiel: Rahmen eingespannt / gelenkig (2-fach)', f: () => mkEx([[1, 7, 'fix'], [1, 2], [9, 2], [9, 7, 'pin']], [[1, 2, 1, [qL(5, 0, 'gx')]], [2, 3, 2, [{ type: 'P', dir: 'gz', P: 40, a: 3 }]], [4, 3, 1]]) },
+  { name: 'Durchlaufträger, 3 Felder, Trapezlast (2-fach)', f: () => mkEx([[1, 3, 'pin'], [6, 3, 'roller'], [11, 3, 'roller'], [15, 3, 'roller']], [[1, 2, 1, [qL(6, 12)]], [2, 3, 1.5, [qL(8)]], [3, 4, 1, [{ type: 'P', dir: 'gz', P: 25, a: 2 }]]]) },
+  { name: 'Beidseitig eingespannter Rahmen (3-fach)', f: () => mkEx([[1, 7, 'fix'], [1, 2, null, 0, { Fx: 15 }], [9, 2], [9, 7, 'fix']], [[1, 2, 1], [2, 3, 2, [qL(12)]], [4, 3, 1]]) },
+  { name: 'Zu hoch: Rahmen mit Kragarm und Pendelstütze (4-fach → Gelenk einfügen)', f: () => mkEx([[1, 7, 'fix'], [1, 2], [8, 2], [8, 7, 'fix'], [11, 2, null, 0, { Fz: 10 }], [11, 7, 'roller']], [[1, 2, 1], [2, 3, 2, [qL(10)]], [4, 3, 1], [3, 5, 1], [6, 5, 1]]) }
+];
+function loadExample(i) { const e = EXAMPLES[i].f(); model = e.model; model.project = (/^Handbuch/.test(EXAMPLES[i].name) ? '' : 'Beispiel: ') + EXAMPLES[i].name; settings = e.settings; xs = []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; closeModal(); fitView(); invalidate(); }
+
+/* ---------- Ansicht ---------- */
+function toS(x, z) { return [view.ox + x * view.s, view.oy + z * view.s]; }
+function toW(X, Y) { return [(X - view.ox) / view.s, (Y - view.oy) / view.s]; }
+function snap(v) { const g = settings.grid; return +(Math.round(v / g) * g).toFixed(6); }
+let forceSize = null, printMode = false;
+let uiScale = (() => { try { const v = parseFloat(localStorage.getItem('kgv_fs')); if (v >= 0.7 && v <= 1.8) return v; } catch (e) { } return 1; })();
+let touchMode = (() => { try { const v = localStorage.getItem('kgv_touch'); if (v != null) return v === '1'; } catch (e) { } return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); })();
+let fileHandle = null, fileName = 'system.json';
+function svgSize() { if (forceSize) return forceSize; const r = SVG.getBoundingClientRect(); return [r.width || 800, r.height || 600]; }
+function fitView(padIn) {
+  const [W, H] = svgSize();
+  if (!model.nodes.length) { view = { s: 46, ox: 70, oy: 60 }; return; }
+  let x0 = Math.min(0, ...model.nodes.map(n => n.x)), x1 = Math.max(...model.nodes.map(n => n.x)), z0 = Math.min(0, ...model.nodes.map(n => n.z)), z1 = Math.max(...model.nodes.map(n => n.z));
+  const pad = padIn || 135; const s = Math.min((W - 2 * pad) / Math.max(1, x1 - x0), (H - 2 * pad - 30) / Math.max(1, z1 - z0));
+  view.s = Math.max(12, Math.min(140, s));
+  view.ox = pad - x0 * view.s + ((W - 2 * pad) - (x1 - x0) * view.s) / 2;
+  view.oy = pad - z0 * view.s + ((H - 2 * pad - 30) - (z1 - z0) * view.s) / 2;
+}
+function zoom(f, cx, cy) { const [W, H] = svgSize(); cx = cx == null ? W / 2 : cx; cy = cy == null ? H / 2 : cy; const [wx, wz] = toW(cx, cy); view.s = Math.max(6, Math.min(400, view.s * f)); view.ox = cx - wx * view.s; view.oy = cy - wz * view.s; draw(); }
+
+/* ===================== Zeichnen ===================== */
+const COL = { ink: '#1d2330', grid: '#e7eaf0', grid2: '#d3d8e2', load: '#c0392b', x: '#c2185b', r: '#2e7d32', M: '#1f5fbf', N: '#00897b', V: '#8e44ad', def: '#e67e22', mech: '#e67e22', sel: '#f39c12', faded: '#aab2c0' };
+const f1 = v => (Math.round(v * 10) / 10).toFixed(1);
+
+function arrow(x1, y1, x2, y2, col, w, head) {
+  w = w || 1.6; head = head || 8;
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+  const bx = x2 - ux * head, by = y2 - uy * head;
+  return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(bx)}" y2="${f1(by)}" stroke="${col}" stroke-width="${w}"/>` +
+    `<path d="M${f1(x2)} ${f1(y2)}L${f1(bx - uy * head * .45)} ${f1(by + ux * head * .45)}L${f1(bx + uy * head * .45)} ${f1(by - ux * head * .45)}Z" fill="${col}"/>`;
+}
+function arcArrow(cx, cy, r, cw, col, w, a0deg) {
+  w = w || 1.6; const a0 = (a0deg == null ? -150 : a0deg) * Math.PI / 180, span = 240 * Math.PI / 180;
+  const a1 = cw ? a0 + span : a0 - span;
+  const p0 = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], p1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)];
+  const t = cw ? [-Math.sin(a1), Math.cos(a1)] : [Math.sin(a1), -Math.cos(a1)];
+  const h = 7, b = [p1[0] - t[0] * h, p1[1] - t[1] * h], n = [-t[1], t[0]];
+  return `<path d="M${f1(p0[0])} ${f1(p0[1])}A${r} ${r} 0 1 ${cw ? 1 : 0} ${f1(b[0])} ${f1(b[1])}" fill="none" stroke="${col}" stroke-width="${w}"/>` +
+    `<path d="M${f1(p1[0])} ${f1(p1[1])}L${f1(b[0] + n[0] * 3.4)} ${f1(b[1] + n[1] * 3.4)}L${f1(b[0] - n[0] * 3.4)} ${f1(b[1] - n[1] * 3.4)}Z" fill="${col}"/>`;
+}
+function txt(x, y, s, o) {
+  o = o || {};
+  return `<text x="${f1(x)}" y="${f1(y)}" font-size="${f1((o.fs || 12) * (printMode ? 1 : uiScale))}" fill="${o.keepCol ? o.col : '#000'}" text-anchor="${o.anchor || 'middle'}" dominant-baseline="middle" font-weight="${o.bold ? 700 : 400}" class="halo"${o.style ? ` style="${o.style}"` : ''}>${s}</text>`;
+}
+function sub(base, s) { return `${base}<tspan baseline-shift="sub" font-size="75%">${s}</tspan>`; }
+
+/* ---------- Geometrie in Bildschirmkoordinaten ---------- */
+function mGeoS(m) {
+  const A = nodeById(m.n1), B = nodeById(m.n2); const a = toS(A.x, A.z), b = toS(B.x, B.z);
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; const ex = [dx / L, dy / L], ez = [-ex[1], ex[0]];
+  return { a, b, Lpx: L, ex, ez, Lw: Math.hypot(B.x - A.x, B.z - A.z), A, B };
+}
+function ptS(g, x) { const t = x / g.Lw; return [g.a[0] + (g.b[0] - g.a[0]) * t, g.a[1] + (g.b[1] - g.a[1]) * t]; }
+
+/* ---------- Gelenksymbole ---------- */
+function hingeSym(H, ex, comp, col) {
+  const ez = [-ex[1], ex[0]]; const P = (t, n) => [H[0] + ex[0] * t + ez[0] * n, H[1] + ex[1] * t + ez[1] * n];
+  const L = (p, q, w) => `<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="${col}" stroke-width="${w || 1.6}"/>`;
+  if (comp === 'M') return `<circle cx="${f1(H[0])}" cy="${f1(H[1])}" r="4.6" fill="#fff" stroke="${col}" stroke-width="1.7"/>`;
+  const ang = Math.atan2(ex[1], ex[0]) * 180 / Math.PI;
+  let o = `<rect x="-5" y="-3" width="10" height="6" fill="#fbfcfd" transform="translate(${f1(H[0])} ${f1(H[1])}) rotate(${f1(ang)})"/>`;
+  if (comp === 'V') { o += L(P(-4, -6), P(-4, 6), 1.8) + L(P(4, -6), P(4, 6), 1.8) + L(P(-4, -3.5), P(4, -3.5)) + L(P(-4, 3.5), P(4, 3.5)); }
+  else { o += L(P(-7, 0), P(2, 0), 2.4) + L(P(-4, -4), P(5, -4)) + L(P(-4, 4), P(5, 4)) + L(P(5, -4), P(5, 4), 1.8) + L(P(5, 0), P(8, 0), 2.4); }
+  return o;
+}
+function hingePos(m, end, k) { const g = mGeoS(m); const off = 11 + k * 15; return end === 's' ? { H: [g.a[0] + g.ex[0] * off, g.a[1] + g.ex[1] * off], u: g.ex, g } : { H: [g.b[0] - g.ex[0] * off, g.b[1] - g.ex[1] * off], u: [-g.ex[0], -g.ex[1]], g }; }
+function endReleases(m, end, withX) {
+  const L = []; ['M', 'V', 'N'].forEach(c => { if (m.rel[end][c]) L.push({ c, x: 0 }); });
+  if (withX) xs.forEach((x, i) => { if (x.kind === 'end' && x.mid === m.id && x.end === end) L.push({ c: x.comp, x: i + 1 }); });
+  return L;
+}
+
+/* ---------- Lager ---------- */
+function hatch(y, w, col) { let o = `<line x1="${-w}" y1="${y}" x2="${w}" y2="${y}" stroke="${col}" stroke-width="1.6"/>`; for (let x = -w + 4; x <= w + 2; x += 5) o += `<line x1="${x}" y1="${y}" x2="${x - 5}" y2="${y + 6}" stroke="${col}" stroke-width="1"/>`; return o; }
+function supportShape(kind, col) {
+  switch (kind) {
+    case 'fix': return `<line x1="-15" y1="0" x2="15" y2="0" stroke="${col}" stroke-width="3.2"/>` + hatch(0, 15, col).replace(/^<line[^>]*>/, '');
+    case 'pin': return `<path d="M0 0L-10 14L10 14Z" fill="#fff" stroke="${col}" stroke-width="1.6"/>` + hatch(14, 15, col);
+    case 'roller': return `<path d="M0 0L-10 12L10 12Z" fill="#fff" stroke="${col}" stroke-width="1.6"/><line x1="-13" y1="12" x2="13" y2="12" stroke="${col}" stroke-width="1.6"/>` + hatch(17, 15, col);
+    case 'slide': return `<line x1="-13" y1="0" x2="13" y2="0" stroke="${col}" stroke-width="3.2"/><circle cx="-7" cy="4.5" r="2.6" fill="#fff" stroke="${col}" stroke-width="1.3"/><circle cx="7" cy="4.5" r="2.6" fill="#fff" stroke="${col}" stroke-width="1.3"/>` + hatch(9, 15, col);
+    case 'rot': return `<rect x="-7" y="0" width="14" height="10" fill="#fff" stroke="${col}" stroke-width="1.6"/><text x="0" y="6" font-size="8" text-anchor="middle" dominant-baseline="middle" fill="${col}">M</text>`;
+  } return '';
+}
+function supportDraw(n, removed, col) {
+  const s = n.support; if (!s) return '';
+  const rem = KGV.supComps(s.type).filter(c => !(removed || []).includes(c)).join('');
+  let kind = null, ang = s.angle || 0;
+  switch (rem) { case '012': kind = 'fix'; break; case '01': kind = 'pin'; break; case '1': kind = 'roller'; break; case '0': kind = 'roller'; ang -= 90; break; case '12': kind = 'slide'; break; case '02': kind = 'slide'; ang -= 90; break; case '2': kind = 'rot'; break; }
+  if (!kind) return '';
+  const [X, Y] = toS(n.x, n.z);
+  return `<g transform="translate(${f1(X)} ${f1(Y)}) rotate(${ang})">${supportShape(kind, col || COL.ink)}</g>`;
+}
+
+/* ---------- Lasten ---------- */
+function loadDirVec(dir, g) { if (dir === 'lz') return g.ez; if (dir === 'lx') return g.ex; if (dir === 'gx' || dir === 'gxp') return [1, 0]; return [0, 1]; }
+function drawLoads(faded) {
+  const col = faded ? COL.faded : COL.load; let o = '';
+  let qmax = 0; model.members.forEach(m => m.loads.forEach(l => { if (l.type === 'q') qmax = Math.max(qmax, Math.abs(+l.qa), Math.abs(+l.qb)); }));
+  model.members.forEach(m => {
+    const g = mGeoS(m);
+    m.loads.forEach(l => {
+      if (l.type === 'q') {
+        const d = loadDirVec(l.dir, g); const a = Math.max(0, +l.a || 0), b = (l.b === '' || l.b == null) ? g.Lw : Math.min(g.Lw, +l.b); if (b <= a) return;
+        const proj = l.dir === 'gzp' ? Math.abs(g.ex[0]) : l.dir === 'gxp' ? Math.abs(g.ex[1]) : 1;
+        const qAt = x => (+l.qa + (+l.qb - +l.qa) * (x - a) / (b - a));
+        const len = q => 34 * q / (qmax || 1);
+        const nA = Math.max(2, Math.round((b - a) * view.s / 18)); let tails = [];
+        for (let i = 0; i <= nA; i++) {
+          const x = a + (b - a) * i / nA, P = ptS(g, x), q = qAt(x), Lq = len(q);
+          const T = [P[0] - d[0] * Lq, P[1] - d[1] * Lq]; tails.push(T);
+          if (Math.abs(Lq) > 5) o += arrow(T[0], T[1], P[0] - d[0] * Math.sign(Lq) * 1.5, P[1] - d[1] * Math.sign(Lq) * 1.5, col, 1.1, 6);
+        }
+        const Pa = ptS(g, a), Pb = ptS(g, b);
+        o += `<path d="M${f1(Pa[0])} ${f1(Pa[1])}L${tails.map(t => f1(t[0]) + ' ' + f1(t[1])).join('L')}L${f1(Pb[0])} ${f1(Pb[1])}" fill="${col}" fill-opacity=".07" stroke="${col}" stroke-width="1.2"/>`;
+        const lab = (x, q, T) => Math.abs(q) < 1e-12 ? '' : txt(T[0] - d[0] * 9, T[1] - d[1] * 9, fmt(q, 3), { fs: 11, col });
+        if (Math.abs(+l.qa - +l.qb) < 1e-9) { const T = tails[Math.floor(tails.length / 2)]; o += txt(T[0] - d[0] * 10, T[1] - d[1] * 10, `q=${fmt(+l.qa, 3)} kN/m${proj !== 1 ? ' (proj.)' : ''}`, { fs: 11, col }); }
+        else { o += lab(a, +l.qa, tails[0]) + lab(b, +l.qb, tails[tails.length - 1]); }
+      } else if (l.type === 'P') {
+        const d = loadDirVec(l.dir, g); const P = ptS(g, Math.min(g.Lw, Math.max(0, +l.a))); const s = Math.sign(+l.P) || 1;
+        const T = [P[0] - d[0] * 46 * s, P[1] - d[1] * 46 * s];
+        o += arrow(T[0], T[1], P[0] - d[0] * s * 2, P[1] - d[1] * s * 2, col, 2, 9);
+        o += txt(T[0] - d[0] * s * 9 + 2, T[1] - d[1] * s * 9, `${fmt(Math.abs(+l.P), 3)} kN`, { fs: 11, col });
+      } else if (l.type === 'T') {
+        const P = ptS(g, g.Lw / 2); const off = -22;
+        const parts = []; if (+l.TN) parts.push(`T<tspan baseline-shift="sub" font-size="75%">N</tspan>=${fmt(+l.TN, 3)} K`); if (+l.dT) parts.push(`ΔT=${fmt(+l.dT, 3)} K`);
+        o += txt(P[0] + g.ez[0] * off, P[1] + g.ez[1] * off - 2, '🌡 ' + parts.join(', '), { fs: 11, col: faded ? COL.faded : '#d35400' });
+      }
+    });
+  });
+  model.nodes.forEach(n => {
+    const L = n.loads || {}; const [X, Y] = toS(n.x, n.z);
+    if (+L.Fx) { const s = Math.sign(+L.Fx); o += arrow(X - s * 52, Y, X - s * 6, Y, col, 2, 9) + txt(X - s * 52 - s * 4, Y - 10, `${fmt(Math.abs(+L.Fx), 3)} kN`, { fs: 11, col, anchor: s > 0 ? 'start' : 'end' }); }
+    if (+L.Fz) { const s = Math.sign(+L.Fz); o += arrow(X, Y - s * 52, X, Y - s * 6, col, 2, 9) + txt(X + 8, Y - s * 46, `${fmt(Math.abs(+L.Fz), 3)} kN`, { fs: 11, col, anchor: 'start' }); }
+    if (+L.M) { o += arcArrow(X, Y, 18, +L.M > 0, col, 1.8, -60) + txt(X + 24, Y + 20, `${fmt(Math.abs(+L.M), 3)} kNm`, { fs: 11, col, anchor: 'start' }); }
+  });
+  return o;
+}
+
+/* ---------- System ---------- */
+function drawSystem(o2) {
+  o2 = o2 || {}; let o = '';
+  const col = o2.faded ? '#9aa3b2' : COL.ink;
+  model.members.forEach(m => {
+    const g = mGeoS(m); const w = 2.2 + Math.min(2.5, Math.log2(1 + (+m.EIk || 1)) * 0.9);
+    const hl = (sel && sel.kind === 'member' && sel.id === m.id) || (o2.hover && o2.hover.kind === 'member' && o2.hover.id === m.id);
+    if (hl) o += `<line x1="${f1(g.a[0])}" y1="${f1(g.a[1])}" x2="${f1(g.b[0])}" y2="${f1(g.b[1])}" stroke="${COL.sel}" stroke-width="${w + 7}" stroke-opacity=".45" stroke-linecap="round"/>`;
+    o += `<line x1="${f1(g.a[0])}" y1="${f1(g.a[1])}" x2="${f1(g.b[0])}" y2="${f1(g.b[1])}" stroke="${col}" stroke-width="${f1(w)}" stroke-linecap="round"/>`;
+    const d = 4 + w / 2; const s0 = Math.min(10, g.Lpx * .1);
+    o += `<line x1="${f1(g.a[0] + g.ex[0] * s0 + g.ez[0] * d)}" y1="${f1(g.a[1] + g.ex[1] * s0 + g.ez[1] * d)}" x2="${f1(g.b[0] - g.ex[0] * s0 + g.ez[0] * d)}" y2="${f1(g.b[1] - g.ex[1] * s0 + g.ez[1] * d)}" stroke="${col}" stroke-width="1" stroke-dasharray="5 4" opacity=".8"/>`;
+    if (disp.lbl && !o2.noLabels) {
+      const P = ptS(g, g.Lw / 2); const off = 17; const lb = `${m.id}`; const eik = +m.EIk || 1;
+      o += `<g opacity="${o2.faded ? .6 : 1}"><rect x="${f1(P[0] + g.ez[0] * off - 9)}" y="${f1(P[1] + g.ez[1] * off - 8)}" width="18" height="16" rx="3" fill="#fff" stroke="${col}" stroke-width="1"/>` + txt(P[0] + g.ez[0] * off, P[1] + g.ez[1] * off + 0.5, lb, { fs: 10.5, col, bold: true }) + '</g>';
+      if (eik !== 1 || o2.showEI) o += txt(P[0] + g.ez[0] * (off - 0) + g.ex[0] * 30, P[1] + g.ez[1] * (off - 0) + g.ex[1] * 30, `${fmt(eik, 3)}·EI`, { fs: 10.5, col: '#5d6678' });
+    }
+    ['s', 'e'].forEach(end => { endReleases(m, end, o2.withX).forEach((r, k) => { const hp = hingePos(m, end, k); o += hingeSym(hp.H, g.ex, r.c, r.x ? COL.x : col); if (r.x && !o2.noXlabel) o += o2.xPairs ? xPairDraw(r.x, false) : txt(hp.H[0] - g.ez[0] * 14, hp.H[1] - g.ez[1] * 14, sub('X', r.x), { fs: 12, col: COL.x, bold: true }); }); });
+  });
+  model.nodes.forEach(n => {
+    const [X, Y] = toS(n.x, n.z);
+    const removed = o2.withX ? xs.filter(x => x.kind === 'sup' && x.nid === n.id).map(x => x.comp) : [];
+    o += supportDraw(n, removed, col);
+    if (o2.withX && removed.length && !o2.noXlabel) {
+      xs.forEach((x, i) => { if (x.kind === 'sup' && x.nid === n.id) o += xSupportArrow(n, x, i + 1, false, true); });
+    }
+    const hl = (sel && sel.kind === 'node' && sel.id === n.id) || (o2.hover && o2.hover.kind === 'node' && o2.hover.id === n.id);
+    if (hl) o += `<circle cx="${f1(X)}" cy="${f1(Y)}" r="9" fill="${COL.sel}" fill-opacity=".45"/>`;
+    o += `<circle cx="${f1(X)}" cy="${f1(Y)}" r="3" fill="${col}"/>`;
+    if (disp.lbl && !o2.noLabels && o2.nodeLabels) o += txt(X - 10, Y - 11, n.id, { fs: 10, col: '#7a8394' });
+  });
+  return o;
+}
+function xSupportArrow(n, x, i, unit, ghost) {
+  const [X, Y] = toS(n.x, n.z); const s = n.support; const col = COL.x;
+  if (x.comp === 2) return arcArrow(X, Y, 22, true, col, ghost ? 1.4 : 2, -160) + txt(X - 26, Y - 22, sub('X', i) + (unit ? '=1' : ''), { fs: 12, col, bold: true });
+  const d = KGV.supDir(s.angle || 0, x.comp);
+  const T = [X - d[0] * 56, Y - d[1] * 56], P = [X - d[0] * 7, Y - d[1] * 7];
+  return arrow(T[0], T[1], P[0], P[1], col, ghost ? 1.4 : 2.2, 9) + txt(T[0] - d[0] * 10 + (Math.abs(d[0]) < .5 ? 14 : 0), T[1] - d[1] * 10, sub('X', i) + (unit ? '=1' : ''), { fs: 12, col, bold: true });
+}
+function xPairDraw(i, unit) { if (unit === undefined) unit = true; // X_i = 1 als Kraftgrößenpaar
+  const x = xs[i - 1]; if (!x) return '';
+  if (x.kind === 'sup') return xSupportArrow(nodeById(x.nid), x, i, true, false);
+  const m = memById(x.mid); const k = endReleases(m, x.end, true).findIndex(r => r.x === i); const hp = hingePos(m, x.end, Math.max(0, k)); const { H, u, g } = hp; const col = COL.x;
+  const sEnd = x.end === 's' ? -1 : 1; let o = '';
+  if (x.comp === 'M') {
+    const phi = Math.atan2(u[1], u[0]) * 180 / Math.PI;
+    // Stabseite: Moment auf den Stab im Uhrzeigersinn, wenn am Anfang
+    const cwMem = x.end === 's';
+    const cm = [H[0] + u[0] * 17, H[1] + u[1] * 17], cn = [H[0] - u[0] * 17, H[1] - u[1] * 17];
+    o += arcArrow(cm[0], cm[1], 11, cwMem, col, 2, phi + 180 + (cwMem ? -120 : 120) ) + arcArrow(cn[0], cn[1], 11, !cwMem, col, 2, phi + (cwMem ? 120 : -120));
+  } else {
+    const v = x.comp === 'N' ? g.ex : g.ez; const vm = [v[0] * sEnd, v[1] * sEnd];
+    if (x.comp === 'N') {
+      const pm = [H[0] + u[0] * 4, H[1] + u[1] * 4], pn = [H[0] - u[0] * 4, H[1] - u[1] * 4];
+      o += arrow(pm[0] - vm[0] * 34, pm[1] - vm[1] * 34, pm[0], pm[1], col, 2.2, 9) + arrow(pn[0] + vm[0] * 34, pn[1] + vm[1] * 34, pn[0], pn[1], col, 2.2, 9);
+    } else {
+      const pm = [H[0] + u[0] * 9, H[1] + u[1] * 9], pn = [H[0] - u[0] * 9, H[1] - u[1] * 9];
+      o += arrow(pm[0] - vm[0] * 32, pm[1] - vm[1] * 32, pm[0], pm[1], col, 2.2, 9) + arrow(pn[0] + vm[0] * 32, pn[1] + vm[1] * 32, pn[0], pn[1], col, 2.2, 9);
+    }
+  }
+  o += txt(H[0] - g.ez[0] * 30, H[1] - g.ez[1] * 30, sub('X', i) + (unit ? '=1' : ''), { fs: 12.5, col, bold: true });
+  return o;
+}
+function arcArrowPart(H, r, midDeg, cw, col) {
+  const a0 = (midDeg + (cw ? -70 : 70)) * Math.PI / 180, a1 = (midDeg + (cw ? 70 : -70)) * Math.PI / 180;
+  const p0 = [H[0] + r * Math.cos(a0), H[1] + r * Math.sin(a0)], p1 = [H[0] + r * Math.cos(a1), H[1] + r * Math.sin(a1)];
+  const t = cw ? [-Math.sin(a1), Math.cos(a1)] : [Math.sin(a1), -Math.cos(a1)]; const h = 7, b = [p1[0] - t[0] * h, p1[1] - t[1] * h], n = [-t[1], t[0]];
+  return `<path d="M${f1(p0[0])} ${f1(p0[1])}A${r} ${r} 0 0 ${cw ? 1 : 0} ${f1(b[0])} ${f1(b[1])}" fill="none" stroke="${col}" stroke-width="2"/><path d="M${f1(p1[0])} ${f1(p1[1])}L${f1(b[0] + n[0] * 3.4)} ${f1(b[1] + n[1] * 3.4)}L${f1(b[0] - n[0] * 3.4)} ${f1(b[1] - n[1] * 3.4)}Z" fill="${col}"/>`;
+}
+
+/* ---------- Zustandslinien ---------- */
+function samplePts(st) {
+  const out = [];
+  for (let i = 0; i < st.breaks.length - 1; i++) {
+    const a = st.breaks[i], b = st.breaks[i + 1]; if (b - a < 1e-9) continue;
+    const n = Math.max(10, Math.ceil((b - a) * view.s / 5)); const seg = [];
+    for (let k = 0; k <= n; k++) seg.push(a + (b - a) * k / n + (k === 0 ? 1e-11 : k === n ? -1e-11 : 0));
+    out.push(seg);
+  }
+  return out;
+}
+function diagram(states, key, col, unit) {
+  let max = 0; const data = [];
+  model.members.forEach(m => { const st = states[m.id]; const segs = samplePts(st); const vals = segs.map(s => s.map(x => KGV.forcesAt(st, x)[key])); vals.forEach(s => s.forEach(v => max = Math.max(max, Math.abs(v)))); data.push({ m, st, segs, vals }); });
+  if (max < 1e-9) return { svg: '', max: 0 };
+  let ext = 1; if (model.nodes.length) { const xsN = model.nodes.map(n => n.x), zsN = model.nodes.map(n => n.z); ext = Math.max(Math.max(...xsN) - Math.min(...xsN), Math.max(...zsN) - Math.min(...zsN), 1); }
+  const sc = Math.min(75, Math.max(28, 0.13 * ext * view.s)) / max;
+  let o = '', lab = '';
+  data.forEach(({ m, st, segs, vals }) => {
+    const g = mGeoS(m);
+    const labels = [];
+    segs.forEach((seg, si) => {
+      const pts = seg.map((x, k) => { const P = ptS(g, x), v = vals[si][k]; return { P, Q: [P[0] + g.ez[0] * v * sc, P[1] + g.ez[1] * v * sc], v, x }; });
+      o += `<path d="M${f1(pts[0].P[0])} ${f1(pts[0].P[1])}${pts.map(p => `L${f1(p.Q[0])} ${f1(p.Q[1])}`).join('')}L${f1(pts[pts.length - 1].P[0])} ${f1(pts[pts.length - 1].P[1])}Z" fill="${col}" fill-opacity=".12" stroke="none"/>`;
+      const step = Math.max(1, Math.round(9 / Math.max(1, (seg[1] - seg[0]) * view.s)));
+      pts.forEach((p, k) => { if (k % step === 0 && Math.abs(p.v) * sc > 1.5) o += `<line x1="${f1(p.P[0])}" y1="${f1(p.P[1])}" x2="${f1(p.Q[0])}" y2="${f1(p.Q[1])}" stroke="${col}" stroke-width=".6" stroke-opacity=".55"/>`; });
+      o += `<path d="M${pts.map(p => `${f1(p.Q[0])} ${f1(p.Q[1])}`).join('L')}" fill="none" stroke="${col}" stroke-width="1.8"/>`;
+      labels.push({ x: seg[0], v: vals[si][0] }); labels.push({ x: seg[seg.length - 1], v: vals[si][seg.length - 1] });
+      if (key === 'M') { // Extremum über V = 0
+        for (let k = 0; k < seg.length - 1; k++) {
+          const v1 = KGV.forcesAt(st, seg[k]).V, v2 = KGV.forcesAt(st, seg[k + 1]).V;
+          if (v1 * v2 < 0 && k > 0 && k < seg.length - 2) { let lo = seg[k], hi = seg[k + 1]; for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2; if (KGV.forcesAt(st, mid).V * v1 > 0) lo = mid; else hi = mid; } labels.push({ x: lo, v: KGV.forcesAt(st, lo).M, ex: true }); }
+        }
+      }
+    });
+    // Beschriftung (doppelte bei stetigem Übergang vermeiden)
+    const shown = [];
+    labels.forEach(L => {
+      if (Math.abs(L.v) < 1e-6 * max) return;
+      if (shown.some(s => Math.abs(s.x - L.x) < 1e-5 && Math.abs(s.v - L.v) < 1e-6 * max)) return;
+      shown.push(L);
+      const P = ptS(g, L.x), sg = Math.sign(L.v); const Q = [P[0] + g.ez[0] * (L.v * sc + sg * 11), P[1] + g.ez[1] * (L.v * sc + sg * 11)];
+      const dx = (L.x < 1e-4 ? 1 : L.x > g.Lw - 1e-4 ? -1 : 0) * 14;
+      lab += txt(Q[0] + g.ex[0] * dx, Q[1] + g.ex[1] * dx, fmt(L.v, 4), { fs: 11, col, bold: !!L.ex });
+    });
+  });
+  return { svg: o + lab, max, sc };
+}
+function deformationSvg(sys, y, states, elastic, col, gapLabels) {
+  let max = 0; const data = [];
+  model.members.forEach(m => {
+    const st = states[m.id]; const n = Math.max(16, Math.round(st.L * view.s / 8)); const br = st.breaks; const xsP = [];
+    for (let k = 0; k <= n; k++) xsP.push(st.L * k / n); br.forEach(b => xsP.push(b)); xsP.sort((a, b) => a - b);
+    const d = xsP.map(x => KGV.memberDisp(sys, y, st, engOpts(), x, elastic)); d.forEach(v => max = Math.max(max, Math.hypot(v[0], v[1]))); data.push({ m, xsP, d });
+  });
+  if (max < 1e-14) return { svg: '', max: 0 };
+  let ext = 1; if (model.nodes.length) { const xsN = model.nodes.map(n => n.x), zsN = model.nodes.map(n => n.z); ext = Math.max(Math.max(...xsN) - Math.min(...xsN), Math.max(...zsN) - Math.min(...zsN), 1); }
+  const sc = Math.min(70, 0.11 * ext * view.s) / max; let o = '';
+  data.forEach(({ m, xsP, d }) => {
+    const g = mGeoS(m); if (!elastic && Math.max(...d.map(v => Math.hypot(v[0], v[1]))) < 1e-6 * max) return;
+    o += `<path d="M${xsP.map((x, k) => { const P = ptS(g, x); return `${f1(P[0] + d[k][0] * sc)} ${f1(P[1] + d[k][1] * sc)}`; }).join('L')}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"${elastic ? '' : ' stroke-dasharray="7 4"'}/>`;
+  });
+  // Knoten verschoben
+  return { svg: o, max, sc };
+}
+
+/* ---------- Haupt-Zeichenroutine ---------- */
+let hover = null;
+function draw() { SVG.innerHTML = drawStr(); }
+function drawStr() {
+  const [W, H] = svgSize(); let o = '<style>.halo{paint-order:stroke;stroke:#fbfcfd;stroke-width:3.2px;stroke-linejoin:round}</style>';
+  // Raster
+  const g = settings.grid; const [wx0, wz0] = toW(0, 0), [wx1, wz1] = toW(W, H);
+  const strong = step <= 3; const gs = g * view.s;
+  if (gs > 5 && !printMode) {
+    let lines = '';
+    const maj = v => g < 1 ? Math.abs(v - Math.round(v)) < 1e-6 : Math.abs(v / 5 - Math.round(v / 5)) < 1e-6;
+    for (let i = Math.ceil(wx0 / g); i * g <= wx1; i++) { const x = i * g, X = toS(x, 0)[0]; lines += `<line x1="${f1(X)}" y1="0" x2="${f1(X)}" y2="${H}" stroke="${maj(x) ? COL.grid2 : COL.grid}" stroke-width="1"/>`; }
+    for (let i = Math.ceil(wz0 / g); i * g <= wz1; i++) { const z = i * g, Y = toS(0, z)[1]; lines += `<line x1="0" y1="${f1(Y)}" x2="${W}" y2="${f1(Y)}" stroke="${maj(z) ? COL.grid2 : COL.grid}" stroke-width="1"/>`; }
+    o += `<g opacity="${strong ? 1 : .55}">${lines}</g>`;
+  }
+  // Koordinatensystem im Ursprung (oben links)
+  const [OX, OY] = toS(0, 0);
+  o += `<g opacity=".9">${arrow(OX, OY, OX + 46, OY, '#5d6678', 1.6, 8)}${arrow(OX, OY, OX, OY + 46, '#5d6678', 1.6, 8)}<circle cx="${OX}" cy="${OY}" r="2.5" fill="#5d6678"/>${txt(OX + 54, OY, 'x', { fs: 13, col: '#5d6678', bold: true })}${txt(OX, OY + 56, 'z', { fs: 13, col: '#5d6678', bold: true })}${txt(OX - 10, OY - 10, '0', { fs: 10, col: '#5d6678' })}</g>`;
+
+  const sys = an && an.sys;
+  if (step <= 2) {
+    o += drawSystem({ hover, nodeLabels: true }) + drawLoads(false);
+    if (step === 2 && cnt.show && an) o += countAnnot();
+    if (an && an.kin > 0 && (step === 2 && (cnt.checked || cnt.show))) o += mechSvg(an.modes, sys);
+    if (step === 1 && tool === 'member' && drawStart && mouseW) { const a = toS(drawStart[0], drawStart[1]), b = toS(mouseW[0], mouseW[1]); o += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${COL.sel}" stroke-width="3" stroke-dasharray="6 4"/>`; o += txt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 12, `L = ${fmt(Math.hypot(mouseW[0] - drawStart[0], mouseW[1] - drawStart[1]), 3)} m`, { fs: 11, col: '#b9770e' }); }
+  } else if (step === 3) {
+    o += drawSystem({ hover, withX: true, nodeLabels: true, xPairs: true }) + drawLoads(true);
+    if (res && res.pr && res.pr.kin > 0 && res.pr.modes.length) o += mechSvg(res.pr.modes, sys);
+  } else if (step === 4 || step === 5) {
+    const si = step === 4 ? 0 : curX; const S = res.states[si]; const dp = disp[step];
+    o += drawSystem({ withX: true, faded: dp.def, noXlabel: step === 5 });
+    if (step === 4) o += drawLoads(dp.def); else { o += xPairDraw(curX); }
+    if (dp.def) { const df = res.defs[si]; if (df) { const d = deformationSvg(sys, df.y, S.st, true, COL.def); o += d.svg; o += gapVisuals(si, sys, df, S.st, d.sc); } }
+    else {
+      if (dp.M) o += diagram(S.st, 'M', COL.M).svg;
+      if (dp.N) o += diagram(S.st, 'N', COL.N).svg;
+      if (dp.V) o += diagram(S.st, 'V', COL.V).svg;
+    }
+  } else if (step === 6) {
+    o += drawSystem({ withX: true, xPairs: true }) + drawLoads(true);
+  } else if (step === 7) {
+    const dp = disp[7];
+    o += drawSystem({ faded: dp.def }); o += drawLoads(true);
+    if (res.final) {
+      if (dp.def && res.finalDef) o += deformationSvg(sys, res.finalDef.y, res.final.st, true, COL.def).svg;
+      else {
+        if (dp.M) o += diagram(res.final.st, 'M', COL.M).svg;
+        if (dp.N) o += diagram(res.final.st, 'N', COL.N).svg;
+        if (dp.V) o += diagram(res.final.st, 'V', COL.V).svg;
+      }
+      if (dp.R) o += reactionsSvg();
+    }
+  }
+  if (disp.dim) o += dimChains();
+  if ((step === 1 || step === 3) && mouseW && !panning) { const P = toS(mouseW[0], mouseW[1]); if (step === 1 && ['member'].includes(tool)) o += `<circle cx="${f1(P[0])}" cy="${f1(P[1])}" r="5" fill="none" stroke="${COL.sel}" stroke-width="2"/>`; }
+  if (tPend && mouseS) { const [X, Y] = mouseS; o += `<line x1="${f1(tPend.X)}" y1="${f1(tPend.Y)}" x2="${f1(X)}" y2="${f1(Y + 14)}" stroke="${COL.sel}" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${f1(X)}" cy="${f1(Y)}" r="13" fill="none" stroke="${COL.sel}" stroke-width="2.2"/><line x1="${f1(X - 22)}" y1="${f1(Y)}" x2="${f1(X + 22)}" y2="${f1(Y)}" stroke="${COL.sel}" stroke-width="1.5"/><line x1="${f1(X)}" y1="${f1(Y - 22)}" x2="${f1(X)}" y2="${f1(Y + 22)}" stroke="${COL.sel}" stroke-width="1.5"/>`; if (mouseW) o += txt(X + 18, Y - 18, `${fmt(mouseW[0], 3)} | ${fmt(mouseW[1], 3)}`, { fs: 11, anchor: 'start' }); }
+  return o;
+}
+function mechSvg(modes, sys) {
+  if (!modes || !modes.length) return '';
+  const y = modes[0]; const zero = new Array(sys.U).fill(0); const st = {};
+  model.members.forEach(m => st[m.id] = KGV.memberState(sys, zero, m.id, false, false));
+  const d = deformationSvg(sys, y, st, false, COL.mech);
+  let mx = 0; y.forEach(v => mx = Math.max(mx, Math.abs(v)));
+  let extra = '';
+  sys.active.forEach(n => { const r = sys.nodeRows[n.id]; if (r.p >= 0 && Math.abs(y[r.p]) > 1e-6 * mx && !d.svg) { const [X, Y] = toS(n.x, n.z); extra += arcArrow(X, Y, 20, true, COL.mech, 2.2, -150) + txt(X + 26, Y - 26, 'Knoten frei drehbar', { fs: 12, col: '#b9500a', bold: true, anchor: 'start' }); } });
+  return d.svg + extra + (() => { const [W] = svgSize(); return txt(W / 2, 62, `⚠ Kinematik: möglicher Verschiebungszustand (gestrichelt)${modes.length > 1 ? ` – ${modes.length}-fach kinematisch` : ''}`, { fs: 13, col: '#b9500a', bold: true }); })();
+}
+function rotV(v, a) { const c = Math.cos(a), sn = Math.sin(a); return [v[0] * c - v[1] * sn, v[0] * sn + v[1] * c]; }
+function angArc(P, t1, t2, r, col) { // Bogen zwischen zwei Richtungen (kürzester Weg) mit Pfeilspitzen
+  let a1 = Math.atan2(t1[1], t1[0]), a2 = Math.atan2(t2[1], t2[0]); let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  const p1 = [P[0] + r * Math.cos(a1), P[1] + r * Math.sin(a1)], p2 = [P[0] + r * Math.cos(a1 + d), P[1] + r * Math.sin(a1 + d)];
+  let o = `<path d="M${f1(p1[0])} ${f1(p1[1])}A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${f1(p2[0])} ${f1(p2[1])}" fill="none" stroke="${col}" stroke-width="1.6"/>`;
+  const tick = (a, s) => { const q = [P[0] + r * Math.cos(a), P[1] + r * Math.sin(a)]; const tg = [-Math.sin(a) * s, Math.cos(a) * s]; const h = Math.min(6, Math.abs(d) * r * .45 + 2); const b = [q[0] - tg[0] * h, q[1] - tg[1] * h], n = [-tg[1], tg[0]]; return `<path d="M${f1(q[0])} ${f1(q[1])}L${f1(b[0] + n[0] * 2.6)} ${f1(b[1] + n[1] * 2.6)}L${f1(b[0] - n[0] * 2.6)} ${f1(b[1] - n[1] * 2.6)}Z" fill="${col}"/>`; };
+  if (Math.abs(d) * r > 4) o += tick(a1 + d, Math.sign(d)) + tick(a1, -Math.sign(d));
+  return { svg: o, mid: a1 + d / 2 };
+}
+function dimLine(P1, P2, off, col) { // Bemaßung einer Strecke zwischen P1 und P2 (senkrecht versetzt um off px)
+  const dx = P2[0] - P1[0], dy = P2[1] - P1[1], L = Math.hypot(dx, dy);
+  if (L < 0.5) return { svg: '', mid: [(P1[0] + P2[0]) / 2, (P1[1] + P2[1]) / 2], n: [0, -1] };
+  const u = [dx / L, dy / L], n = [-u[1], u[0]]; const A = [P1[0] + n[0] * off, P1[1] + n[1] * off], B = [P2[0] + n[0] * off, P2[1] + n[1] * off];
+  let o = `<line x1="${f1(P1[0])}" y1="${f1(P1[1])}" x2="${f1(A[0] + n[0] * 4)}" y2="${f1(A[1] + n[1] * 4)}" stroke="${col}" stroke-width=".9"/><line x1="${f1(P2[0])}" y1="${f1(P2[1])}" x2="${f1(B[0] + n[0] * 4)}" y2="${f1(B[1] + n[1] * 4)}" stroke="${col}" stroke-width=".9"/>`;
+  if (L > 14) o += arrow(A[0] + u[0] * L / 2, A[1] + u[1] * L / 2, B[0], B[1], col, 1.5, 6) + arrow(A[0] + u[0] * L / 2, A[1] + u[1] * L / 2, A[0], A[1], col, 1.5, 6);
+  else o += `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="1.6"/>` + arrow(A[0] - u[0] * 16, A[1] - u[1] * 16, A[0], A[1], col, 1.5, 6) + arrow(B[0] + u[0] * 16, B[1] + u[1] * 16, B[0], B[1], col, 1.5, 6);
+  return { svg: o, mid: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], n };
+}
+function gapVisuals(si, sys, df, states, sc) {
+  let o = ''; const labs = []; const L = (x, y, t, anchor) => labs.push({ x, y, t, anchor: anchor || 'middle' }); const k = sc / view.s; const fac = dispFac(); const col = COL.x;
+  xs.forEach((x, i) => {
+    const val = si === 0 ? res.d0[i] : res.D[i][si - 1], gp = df.gaps[i];
+    const name = settings.mode === 'EI' ? `${sub('EI', 'c')}·${sub('δ', `${i + 1}${si}`)}` : sub('δ', `${i + 1}${si}`);
+    const lab = `${name} = ${fmt(val * fac, 4)} ${unitD(i, si)}`;
+    const small = Math.abs(gp) < 1e-9 * Math.max(1e-30, ...df.gaps.map(Math.abs), ...res.d0.map(Math.abs));
+    if (x.kind === 'end') {
+      const m = memById(x.mid), st = states[m.id], g = mGeoS(m), xe = x.end === 's' ? 0 : st.L;
+      const d = KGV.memberDisp(sys, df.y, st, engOpts(), xe, true); const P0 = x.end === 's' ? g.a : g.b;
+      const P = [P0[0] + d[0] * sc, P0[1] + d[1] * sc]; const u = x.end === 's' ? g.ex : [-g.ex[0], -g.ex[1]];
+      if (x.comp === 'M') {
+        const phm = KGV.memberRot(sys, df.y, st, engOpts(), xe, true), phn = phm - gp;
+        const tm = rotV(u, phm * k), tn = rotV(u, phn * k); const R = 46;
+        o += `<line x1="${f1(P[0])}" y1="${f1(P[1])}" x2="${f1(P[0] + tm[0] * R * 1.25)}" y2="${f1(P[1] + tm[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4"/>`;
+        o += `<line x1="${f1(P[0] - tn[0] * 18)}" y1="${f1(P[1] - tn[1] * 18)}" x2="${f1(P[0] + tn[0] * R * 1.25)}" y2="${f1(P[1] + tn[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="5 3"/>`;
+        const a = angArc(P, tn, tm, R, col); o += a.svg;
+        const lr = R + 16; const nz = [-u[1], u[0]]; const side = Math.sign((Math.cos(a.mid) * nz[0] + Math.sin(a.mid) * nz[1])) || -1;
+        const Q = [P[0] + Math.cos(a.mid) * R * .55 - nz[0] * side * 0 + nz[0] * side * 22, P[1] + Math.sin(a.mid) * R * .55 + nz[1] * side * 22];
+        L(Q[0], Q[1] - 4, lab + ' (Winkel)');
+      } else {
+        const nr = sys.nodeRows[x.end === 's' ? m.n1 : m.n2]; const Pn = [P0[0] + df.y[nr.x] * sc, P0[1] + df.y[nr.z] * sc];
+        const v = x.comp === 'N' ? g.ex : g.ez; const Pm2 = [Pn[0] + v[0] * gp * sc, Pn[1] + v[1] * gp * sc];
+        const dl = dimLine(Pn, Pm2, x.comp === 'N' ? -26 : 26, col); o += dl.svg;
+        o += `<circle cx="${f1(Pn[0])}" cy="${f1(Pn[1])}" r="2.5" fill="${col}"/><circle cx="${f1(P[0])}" cy="${f1(P[1])}" r="2.5" fill="${col}"/>`;
+        L(dl.mid[0] + dl.n[0] * (x.comp === 'N' ? -16 : 16), dl.mid[1] + dl.n[1] * (x.comp === 'N' ? -16 : 16), lab + ' (Strecke)');
+      }
+    } else {
+      const n = nodeById(x.nid), P0 = toS(n.x, n.z), nr = sys.nodeRows[n.id];
+      const Pd = [P0[0] + df.y[nr.x] * sc, P0[1] + df.y[nr.z] * sc];
+      if (x.comp === 2) {
+        const ms = model.members.filter(mm => mm.n1 === n.id || mm.n2 === n.id); const mm = ms[0]; const gg = mGeoS(mm); const u = mm.n1 === n.id ? gg.ex : [-gg.ex[0], -gg.ex[1]];
+        const ph = df.y[nr.p]; const t = rotV(u, ph * k); const R = 48;
+        o += `<line x1="${f1(Pd[0])}" y1="${f1(Pd[1])}" x2="${f1(Pd[0] + u[0] * R * 1.25)}" y2="${f1(Pd[1] + u[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="5 3"/><line x1="${f1(Pd[0])}" y1="${f1(Pd[1])}" x2="${f1(Pd[0] + t[0] * R * 1.25)}" y2="${f1(Pd[1] + t[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4"/>`;
+        const a = angArc(Pd, u, t, R, col); o += a.svg;
+        L(Pd[0] + Math.cos(a.mid) * (R + 22), Pd[1] + Math.sin(a.mid) * (R + 22), lab + ' (Winkel)', 'start');
+      } else {
+        const dir = KGV.supDir(n.support.angle || 0, x.comp); const P2 = [P0[0] + dir[0] * gp * sc, P0[1] + dir[1] * gp * sc];
+        const off = Math.abs(dir[1]) > .5 ? 30 : -30; const dl = dimLine(P0, P2, off, col); o += dl.svg;
+        o += `<circle cx="${f1(P2[0])}" cy="${f1(P2[1])}" r="3" fill="${col}"/>`;
+        L(dl.mid[0] + dl.n[0] * Math.sign(off) * 14 + (Math.abs(dir[1]) > .5 ? 8 : 0), dl.mid[1] + dl.n[1] * Math.sign(off) * 14, lab + ' (Strecke)', Math.abs(dir[1]) > .5 ? 'start' : 'middle');
+      }
+    }
+  });
+  // Beschriftungen ohne Überlappung platzieren
+  const boxes = [];
+  labs.forEach(l => {
+    const w = l.t.replace(/<[^>]+>/g, '').length * 6.6 + 8, h = 17;
+    const x0 = () => l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2;
+    const [CW] = svgSize(); const lx = l.anchor === 'start' ? l.x : l.anchor === 'end' ? l.x - w : l.x - w / 2; if (lx + w > CW - 6) { l.x -= lx + w - (CW - 6); } if (lx < 6) l.x += 6 - lx;
+    let tries = 0;
+    while (tries++ < 12 && boxes.some(b => x0() < b.x + b.w && x0() + w > b.x && l.y - h / 2 < b.y + b.h / 2 && l.y + h / 2 > b.y - b.h / 2)) l.y += 18;
+    boxes.push({ x: x0(), y: l.y, w, h });
+    o += `<rect x="${f1(x0())}" y="${f1(l.y - 9)}" width="${f1(w)}" height="18" rx="4" fill="#fff" fill-opacity=".85" stroke="${COL.x}" stroke-width=".8"/>` + txt(x0() + w / 2, l.y, l.t, { fs: 12, bold: true });
+  });
+  return o;
+}
+function dimChains() {
+  if (model.nodes.length < 2) return '';
+  const col = '#333'; let o = '';
+  const uniq = arr => Array.from(new Set(arr.map(v => +v.toFixed(6)))).sort((a, b) => a - b);
+  const xsU = uniq(model.nodes.map(n => n.x)), zsU = uniq(model.nodes.map(n => n.z));
+  const Ys = model.nodes.map(n => toS(n.x, n.z)[1]), Xs = model.nodes.map(n => toS(n.x, n.z)[0]);
+  const yD = Math.max(...Ys) + 95, xD = Math.min(...Xs) - 95;
+  const tick = (X, Y) => `<line x1="${f1(X - 4)}" y1="${f1(Y + 4)}" x2="${f1(X + 4)}" y2="${f1(Y - 4)}" stroke="${col}" stroke-width="1.6"/>`;
+  const rowH = (vals, Y, lbl) => { let r = ''; const X0 = toS(vals[0], 0)[0], X1 = toS(vals[vals.length - 1], 0)[0]; r += `<line x1="${f1(X0 - 8)}" y1="${f1(Y)}" x2="${f1(X1 + 8)}" y2="${f1(Y)}" stroke="${col}" stroke-width="1"/>`;
+    vals.forEach((v, i) => { const X = toS(v, 0)[0]; r += tick(X, Y) + `<line x1="${f1(X)}" y1="${f1(Y - 9)}" x2="${f1(X)}" y2="${f1(Y + 5)}" stroke="${col}" stroke-width=".8"/>`; if (i) { const Xp = toS(vals[i - 1], 0)[0]; if (X - Xp > 18) r += txt((X + Xp) / 2, Y - 9, fmt(v - vals[i - 1], 3), { fs: 11 }); } });
+    return r; };
+  const rowV = (vals, X) => { let r = ''; const Y0 = toS(0, vals[0])[1], Y1 = toS(0, vals[vals.length - 1])[1]; r += `<line x1="${f1(X)}" y1="${f1(Y0 - 8)}" x2="${f1(X)}" y2="${f1(Y1 + 8)}" stroke="${col}" stroke-width="1"/>`;
+    vals.forEach((v, i) => { const Y = toS(0, v)[1]; r += tick(X, Y) + `<line x1="${f1(X - 5)}" y1="${f1(Y)}" x2="${f1(X + 9)}" y2="${f1(Y)}" stroke="${col}" stroke-width=".8"/>`; if (i) { const Yp = toS(0, vals[i - 1])[1]; if (Y - Yp > 18) r += `<g transform="translate(${f1(X - 9)} ${f1((Y + Yp) / 2)}) rotate(-90)">${txt(0, 0, fmt(v - vals[i - 1], 3), { fs: 11 })}</g>`; } });
+    return r; };
+  if (xsU.length > 1) { o += rowH(xsU, yD); if (xsU.length > 2) { o += rowH([xsU[0], xsU[xsU.length - 1]], yD + 24); } }
+  if (zsU.length > 1) { o += rowV(zsU, xD); if (zsU.length > 2) o += rowV([zsU[0], zsU[zsU.length - 1]], xD - 24); }
+  // Hilfslinien von den Knoten zur Maßkette
+  model.nodes.forEach(n => { const [X, Y] = toS(n.x, n.z); if (xsU.length > 1) o += `<line x1="${f1(X)}" y1="${f1(Y + 8)}" x2="${f1(X)}" y2="${f1(yD - 10)}" stroke="#b8bfcc" stroke-width=".7" stroke-dasharray="2 4"/>`; if (zsU.length > 1) o += `<line x1="${f1(X - 8)}" y1="${f1(Y)}" x2="${f1(xD + 10)}" y2="${f1(Y)}" stroke="#b8bfcc" stroke-width=".7" stroke-dasharray="2 4"/>`; });
+  return `<g>${o}</g>`;
+}
+function reactionsSvg() {
+  let o = ''; const col = COL.r;
+  res.reactions.forEach(r => {
+    const n = nodeById(r.nid); const [X, Y] = toS(n.x, n.z); const a = (n.support.angle || 0) * Math.PI / 180; const gd = [-Math.sin(a), Math.cos(a)];
+    const sv = Math.abs(gd[1]) > 0.3 ? Math.sign(gd[1]) : 1, sh = Math.abs(gd[0]) > 0.3 ? Math.sign(gd[0]) : -1;
+    if (Math.abs(r.Rz) > 1e-6) { const p1 = Y + sv * 74, p2 = Y + sv * 30; const up = r.Rz < 0; const [t, h] = (sv > 0) === up ? [p1, p2] : [p2, p1]; o += arrow(X, t, X, h, col, 2.2, 9) + txt(X + 9, (p1 + p2) / 2, `${fmt(Math.abs(r.Rz), 4)} kN`, { fs: 11.5, col, anchor: 'start', bold: true }); }
+    if (Math.abs(r.Rx) > 1e-6) { const p1 = X + sh * 78, p2 = X + sh * 30; const right = r.Rx > 0; const [t, h] = (sh < 0) === right ? [p1, p2] : [p2, p1]; o += arrow(t, Y, h, Y, col, 2.2, 9) + txt((p1 + p2) / 2, Y - 11, `${fmt(Math.abs(r.Rx), 4)} kN`, { fs: 11.5, col, bold: true }); }
+    if (Math.abs(r.M) > 1e-6) { o += arcArrow(X, Y, 30, r.M > 0, col, 2, 200) + txt(X - 34, Y - 34, `${fmt(Math.abs(r.M), 4)} kNm`, { fs: 11.5, col, anchor: 'end', bold: true }); }
+  });
+  return o;
+}
+function countAnnot() {
+  let o = ''; const c = an.cnt;
+  c.sup.forEach(s => { const n = nodeById(s.id); const [X, Y] = toS(n.x, n.z); o += `<circle cx="${f1(X + 24)}" cy="${f1(Y + 26)}" r="9" fill="#1f5fbf"/>` + txt(X + 24, Y + 26.5, s.k, { fs: 11, col: '#fff', keepCol: true, bold: true, style: 'stroke:none' }); });
+  c.nodes.forEach(nn => { if (!nn.joint) return; const n = nodeById(nn.id); const [X, Y] = toS(n.x, n.z); o += `<rect x="${f1(X - 34)}" y="${f1(Y - 30)}" width="30" height="16" rx="4" fill="#8e44ad"/>` + txt(X - 19, Y - 21.5, `v=${nn.v}`, { fs: 10, col: '#fff', keepCol: true, bold: true, style: 'stroke:none' }); });
+  c.discs.forEach(d => { let best = null, bl = -1; d.members.forEach(mid => { const g = mGeoS(memById(mid)); if (g.Lpx > bl) { bl = g.Lpx; best = g; } }); const P = ptS(best, best.Lw / 2); const Q = [P[0] - best.ez[0] * 26, P[1] - best.ez[1] * 26]; o += `<circle cx="${f1(Q[0])}" cy="${f1(Q[1])}" r="12" fill="#fff" stroke="#000" stroke-width="1.5"/>` + txt(Q[0], Q[1] + .5, d.name, { fs: 11, bold: true }); });
+  c.rings.forEach(r => { const m = memById(r.mid); const end = m.n1 === r.nid ? 's' : 'e'; const hp = hingePos(m, end, 0); const g = hp.g; const a = [hp.H[0] + g.ez[0] * 10, hp.H[1] + g.ez[1] * 10], b = [hp.H[0] - g.ez[0] * 10, hp.H[1] - g.ez[1] * 10]; o += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#8e44ad" stroke-width="3"/>` + txt(hp.H[0] - g.ez[0] * 24, hp.H[1] - g.ez[1] * 24, 'Schnitt: v=3', { fs: 10, bold: true }); });
+  return o;
+}
+
+/* ---------- Trefferprüfung ---------- */
+function hitNode(X, Y, r) { r = (r || 10) * (touchMode ? 2.2 : 1); let best = null, bd = r; model.nodes.forEach(n => { const [a, b] = toS(n.x, n.z); const d = Math.hypot(a - X, b - Y); if (d < bd) { bd = d; best = n; } }); return best; }
+function hitMember(X, Y, r) {
+  r = (r || 8) * (touchMode ? 2.2 : 1); let best = null, bd = r, bt = 0;
+  model.members.forEach(m => { const g = mGeoS(m); const t = Math.max(0, Math.min(1, ((X - g.a[0]) * (g.b[0] - g.a[0]) + (Y - g.a[1]) * (g.b[1] - g.a[1])) / (g.Lpx * g.Lpx))); const px = g.a[0] + t * (g.b[0] - g.a[0]), py = g.a[1] + t * (g.b[1] - g.a[1]); const d = Math.hypot(px - X, py - Y); if (d < bd) { bd = d; best = m; bt = t; } });
+  return best ? { m: best, t: bt } : null;
+}
+
+/* ===================== Panels, Werkzeuge, Ereignisse ===================== */
+const SUPNAME = { fix: 'Einspannung (3-wertig)', pin: 'Festes Gelenklager (2-wertig)', roller: 'Verschiebliches Lager (1-wertig)' };
+const DIRQ = { lz: 'senkrecht zum Stab (lokal z)', lx: 'in Stabrichtung (lokal x)', gz: 'global z – je m Stablänge', gzp: 'global z – je m Grundriss (Projektion)', gx: 'global x – je m Stablänge', gxp: 'global x – je m Aufriss (Projektion)' };
+const DIRP = { gz: 'global z', gx: 'global x', lz: 'lokal z (senkrecht zum Stab)', lx: 'lokal x (Stabrichtung)' };
+const COMPNAME = { M: 'Biegemoment', V: 'Querkraft', N: 'Normalkraft' };
+const GELNAME = { M: 'Momentengelenk', V: 'Querkraftgelenk', N: 'Normalkraftgelenk' };
+
+function isMomX(k) { const x = xs[k]; return x && ((x.kind === 'sup' && x.comp === 2) || (x.kind === 'end' && x.comp === 'M')); }
+function dispFac() { return settings.mode === 'EI' ? settings.EIc : 1; }
+function pw(base, n) { return n === 1 ? base : base + (SUP[String(n)] || '^' + n); }
+function unitD(k, j) {
+  const ak = isMomX(k) ? 0 : 1;
+  if (settings.mode === 'EI') { if (j === 0) return 'kN' + pw('m', 2 + ak); const aj = isMomX(j - 1) ? 0 : 1; return pw('m', 1 + ak + aj); }
+  const th = ak ? 'm' : 'rad'; if (j === 0) return th; return th + '/' + (isMomX(j - 1) ? 'kNm' : 'kN');
+}
+function unitX(k) { return isMomX(k) ? 'kNm' : 'kN'; }
+function dName(i, j) { return (settings.mode === 'EI' ? 'EI<sub>c</sub>·' : '') + `δ<sub>${i}${j}</sub>`; }
+function xDesc(x) {
+  if (x.kind === 'sup') {
+    const n = nodeById(x.nid); const a = n.support.angle || 0;
+    if (x.comp === 2) return `Einspannmoment des Lagers in Knoten ${x.nid}`;
+    const nm = Math.abs(a) < 1e-9 ? (x.comp === 0 ? 'Horizontale Lagerkraft' : 'Vertikale Lagerkraft') : `Lagerkraft in Lagerrichtung ${x.comp + 1} (α = ${fmt(a)}°)`;
+    return `${nm} in Knoten ${x.nid}`;
+  }
+  const m = memById(x.mid); const nid = x.end === 's' ? m.n1 : m.n2;
+  return `${COMPNAME[x.comp]} am ${x.end === 's' ? 'Anfang' : 'Ende'} von Stab ${x.mid} (Knoten ${nid}) → ${GELNAME[x.comp]}`;
+}
+function gapMeaning(k) {
+  const x = xs[k];
+  if (x.kind === 'sup') return x.comp === 2 ? 'Verdrehung des Knotens am Lager (dort müsste sie 0 sein)' : 'Verschiebung des Lagerknotens in Richtung von X (dort müsste sie 0 sein)';
+  return { M: 'gegenseitige Verdrehung der beiden Querschnitte am Gelenk („Knick“)', V: 'gegenseitige Querverschiebung der Querschnitte am Querkraftgelenk', N: 'gegenseitige Längsverschiebung (Klaffung) am Normalkraftgelenk' }[x.comp];
+}
+
+/* ---------- Bindungen für Eingabefelder ---------- */
+let binds = [];
+function bind(fn) { binds.push(fn); return binds.length - 1; }
+function inp(label, val, fn, o) {
+  o = o || {}; const id = bind(fn);
+  return `<label class="${o.full ? 'full' : ''}"${o.tip ? ` data-tip="${esc(o.tip)}"` : ''}><span>${label}</span><input data-bind="${id}" value="${val === '' || val == null ? '' : String(val).replace('.', ',')}" ${o.ph ? `placeholder="${o.ph}"` : ''}></label>`;
+}
+function selc(label, val, opts, fn, o) {
+  o = o || {}; const id = bind(fn);
+  return `<label class="${o.full ? 'full' : ''}"><span>${label}</span><select data-bind="${id}">${Object.entries(opts).map(([k, v]) => `<option value="${k}"${String(k) === String(val) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>`;
+}
+function chk(val, fn, tip) { const id = bind(fn); return `<input type="checkbox" data-bind="${id}"${val ? ' checked' : ''}${tip ? ` data-tip="${esc(tip)}"` : ''}>`; }
+
+/* ---------- Kopfzeile ---------- */
+const STEPS = [
+  { ic: 's1', t: 'System', tip: '<b>1 · System eingeben</b>Knoten, Stäbe, Lager, Gelenke, Steifigkeiten und Lasten im Raster eingeben.' },
+  { ic: 's2', t: 'Abzählen', tip: '<b>2 · Grad der statischen Unbestimmtheit</b>Mit n<sub>s</sub> = r + v − 3·p selbst berechnen und kontrollieren.' },
+  { ic: 's3', t: 'Grundsystem', tip: '<b>3 · Statisch bestimmtes Grundsystem</b>Bindungen lösen (Lager entfernen, Gelenke einfügen) und dafür X<sub>i</sub> einführen.' },
+  { ic: 's4', t: '0-System', tip: '<b>4 · 0-System</b>Grundsystem unter äußeren Lasten: M<sub>0</sub>-Linie und unzulässige Verformungen δ<sub>i0</sub>.' },
+  { ic: 's5', t: 'Xᵢ-Systeme', tip: '<b>5 · Einheitszustände</b>Grundsystem unter X<sub>i</sub> = 1: M<sub>i</sub>-Linien und Verformungen δ<sub>ki</sub>.' },
+  { ic: 's6', t: 'δ-Matrix', tip: '<b>6 · Elastizitätsgleichungen</b>Flexibilitätsmatrix aufstellen und Verträglichkeitsbedingung lösen.' },
+  { ic: 's7', t: 'Ergebnis', tip: '<b>7 · Endzustand</b>M = M<sub>0</sub> + Σ X<sub>i</sub>·M<sub>i</sub>, Lagerkräfte und Kontrollen.' }
+];
+function stepAllowed(s) {
+  if (s === 1) return true; if (s === 2) return !!an; if (s === 3) return systemOk() && (cnt.show || (cnt.checked && cnt.ns !== '' && +cnt.ns === an.ns) || xs.length > 0);
+  if (s <= 5) return systemOk() && primaryOk(); if (s === 6) return systemOk() && primaryOk(); return systemOk() && solvedOk();
+}
+function renderSteps() {
+  $('steps').innerHTML = STEPS.map((s, i) => `${i ? '<span class="sep">›</span>' : ''}<button data-step="${i + 1}" class="${step === i + 1 ? 'on' : ''}${stepAllowed(i + 1) && i + 1 < step ? ' done' : ''}" data-tip="${esc(s.tip)}"${stepAllowed(i + 1) ? '' : ' disabled'}>${icon(s.ic)}<small>${i + 1} ${s.t}</small></button>`).join('');
+  $('filebar').innerHTML = ib('undo', `<b>Rückgängig</b>Letzte Änderung zurücknehmen (Strg+Z)${undoStack.length ? '' : ' – nichts vorhanden'}`, 'undo', { dis: !undoStack.length }) + ib('redo', `<b>Wiederherstellen</b>Zurückgenommene Änderung wiederholen (Strg+Y)${redoStack.length ? '' : ' – nichts vorhanden'}`, 'redo', { dis: !redoStack.length }) + '<span style="width:8px"></span>' + ib('new', '<b>Neu</b>Leeres System beginnen', 'new') + ib('open', '<b>Öffnen</b>Gespeichertes System (.json) laden', 'open') + ib('save', `<b>Speichern</b>${fileHandle ? 'In „' + esc(fileName) + '“ speichern' : 'System und Grundsystem als .json speichern'}`, 'save') + ib('saveAs', '<b>Speichern unter …</b>Unter neuem Dateinamen / an anderem Ort speichern', 'saveAs') + ib('book', '<b>Beispiele</b>Vorbereitete Übungssysteme laden', 'examples') + ib('report', '<b>Ausdruckprotokoll</b>Vollständiger Rechengang mit allen Grafiken und Tabellen zum Drucken bzw. als PDF', 'report') + ib('fontDown', `<b>Schrift verkleinern</b>aktuell ${Math.round(uiScale * 100)} %`, 'fontDown', { dis: uiScale <= 0.71 }) + ib('fontUp', `<b>Schrift vergrößern</b>aktuell ${Math.round(uiScale * 100)} % – betrifft Erläuterungen, Dialoge und Beschriftungen der Grafik`, 'fontUp', { dis: uiScale >= 1.79 }) + ib('touch', `<b>Fingereingabe ${touchMode ? 'ausschalten' : 'einschalten'}</b>Für Tablet/Touchscreen: größere Schaltflächen, Fadenkreuz über dem Finger (Punkt wird beim Loslassen gesetzt), Zoomen und Verschieben mit zwei Fingern.`, 'touch', { on: touchMode }) + ib('help', '<b>Hilfe</b>Bedienung, Vorzeichen und Symbole', 'help');
+}
+function setTool(t) { tool = t; drawStart = null; hidePop(); renderTools(); updHint(); draw(); }
+function renderTools() {
+  let h = '';
+  const T = (n, tip, t) => ib(n, tip, 'tool:' + t, { on: tool === t });
+  if (step === 1) {
+    h += `<div class="grp">${T('select', '<b>Auswählen / Bearbeiten</b>Knoten oder Stab anklicken, um Eigenschaften, Lager, Gelenke und Lasten zu bearbeiten. Knoten lassen sich ziehen.', 'select')}${T('pan', '<b>Verschieben</b>Ansicht verschieben (auch mit rechter Maustaste). Mausrad: Zoom', 'pan')}</div>`;
+    h += `<div class="grp">${T('member', '<b>Stab zeichnen</b>Anfangs- und Endpunkt im Raster anklicken. Die Zeichenrichtung legt die lokale x-Achse und die gestrichelte Faser (rechts in Stabrichtung) fest. Esc / rechte Maustaste beendet.', 'member')}</div>`;
+    h += `<div class="grp">${T('fix', '<b>Einspannung</b>3-wertig (H, V, M). Klick auf einen Knoten setzt das Lager und öffnet den Dialog für den Lagerdrehwinkel (Standard 0°).', 'fix')}${T('pin', '<b>Festes Gelenklager</b>2-wertig (H, V). Klick auf einen Knoten setzt das Lager und öffnet den Winkeldialog.', 'pin')}${T('roller', '<b>Verschiebliches Lager</b>1-wertig (Kraft senkrecht zur Gleitebene). Klick auf einen Knoten setzt das Lager und öffnet den Winkeldialog.', 'roller')}</div>`;
+    h += `<div class="grp">${T('editMem', '<b>Stab ändern</b>Stab anklicken: Gelenke am Stabanfang und -ende (N-, V-, M-Gelenk) per Checkbox wählen, dazu Steifigkeit und Stabrichtung.', 'editMem')}${T('editNode', '<b>Knoten ändern</b>Knoten anklicken: Koordinaten x und z eingeben – angeschlossene Stäbe folgen.', 'editNode')}</div>`;
+    h += `<div class="grp">${T('nodeLoad', '<b>Knotenlast</b>Knoten anklicken: Einzelkräfte F<sub>x</sub>, F<sub>z</sub> und Moment M eingeben.', 'nodeLoad')}${T('qload', '<b>Trapezlast</b>Stab anklicken: Streckenlast q<sub>a</sub> … q<sub>e</sub> (auch Teilbereich, verschiedene Richtungen).', 'qload')}${T('pload', '<b>Einzellast im Stab</b>Stab anklicken: Last P an der Stelle x = a.', 'pload')}${T('temp', '<b>Temperatur</b>Stab anklicken: gleichmäßige Änderung T<sub>N</sub> und Temperaturdifferenz ΔT = T<sub>u</sub> − T<sub>o</sub> (benötigt Querschnittshöhe h).', 'temp')}</div>`;
+    h += `<div class="grp">${ib('trash', '<b>Löschen</b>Knoten, Stab, Lager oder Last anklicken. Sind Lager bzw. Lasten vorhanden, erscheint eine Auswahl, was gelöscht werden soll.', 'tool:trash', { on: tool === 'trash', cls: 'danger' })}${ib('trashAll', '<b>Alles löschen</b>Alle Knoten, Stäbe, Lager, Gelenke und Lasten entfernen (Einstellungen bleiben erhalten).', 'clearAll', { cls: 'danger' })}</div>`;
+  } else if (step === 3) {
+    h += `<div class="grp">${T('xsup', '<b>Lagerbindung lösen</b>Lager anklicken und die Lagerreaktion wählen, die als X<sub>i</sub> eingeführt wird.', 'xsup')}${T('xM', '<b>Momentengelenk einfügen</b>Nahe am Stabende klicken: Biegemoment wird zur Unbekannten X<sub>i</sub>.', 'xM')}${T('xV', '<b>Querkraftgelenk einfügen</b>Querkraft am Stabende wird zur Unbekannten X<sub>i</sub>.', 'xV')}${T('xN', '<b>Normalkraftgelenk einfügen</b>Normalkraft am Stabende wird zur Unbekannten X<sub>i</sub>.', 'xN')}</div>`;
+    h += `<div class="grp">${T('pan', '<b>Verschieben</b>Ansicht verschieben', 'pan')}</div>`;
+    h += `<div class="grp">${ib('bulb', '<b>Vorschlag</b>Die App schlägt ein mögliches Grundsystem vor (bevorzugt Momentengelenke). Überlegen Sie zuerst selbst!', 'suggest')}${ib('reset', '<b>Zurücksetzen</b>Alle gewählten X<sub>i</sub> entfernen', 'resetX', { cls: 'danger' })}</div>`;
+  } else {
+    h += `<div class="grp">${T('pan', '<b>Verschieben</b>Ansicht verschieben (auch rechte Maustaste); Mausrad: Zoom', 'pan')}</div>`;
+  }
+  $('tools').innerHTML = h;
+  $('viewbar').innerHTML = ib('zin', '<b>Vergrößern</b>', 'zin', { sm: true }) + ib('zout', '<b>Verkleinern</b>', 'zout', { sm: true }) + ib('fit', '<b>Ansicht anpassen</b>Ganzes System einpassen', 'fit', { sm: true }) + ib('label', '<b>Beschriftung</b>Stab- und Knotennummern ein/aus', 'lbl', { sm: true, on: disp.lbl }) + ib('dim', '<b>Maßkette</b>Bemaßung der Knotenabstände in x- und z-Richtung ein/aus', 'dimt', { sm: true, on: disp.dim });
+  let d = '';
+  if (step === 4 || step === 5 || step === 7) {
+    const dp = disp[step]; const k = step === 4 ? '0' : step === 5 ? String(curX) : '';
+    d += ib('dM', `<b>Momentenlinie M${k ? '<sub>' + k + '</sub>' : ''}</b>auf der Zugseite angetragen (positiv auf der gestrichelten Seite)`, 'disp:M', { sm: true, on: dp.M && !dp.def });
+    d += ib('dN', `<b>Normalkraftlinie N${k ? '<sub>' + k + '</sub>' : ''}</b>Zug positiv`, 'disp:N', { sm: true, on: dp.N && !dp.def });
+    d += ib('dV', `<b>Querkraftlinie V${k ? '<sub>' + k + '</sub>' : ''}</b>`, 'disp:V', { sm: true, on: dp.V && !dp.def });
+    d += ib('dDef', step === 7 ? '<b>Biegelinie</b>Verformung des wirklichen Systems (überhöht)' : '<b>Verformungsfigur</b>Biegelinie des Grundsystems (überhöht) mit den unzulässigen Verformungen δ an den gelösten Bindungen', 'disp:def', { sm: true, on: dp.def });
+    if (step === 7) d += ib('dR', '<b>Lagerkräfte</b>in wirklicher Wirkungsrichtung', 'disp:R', { sm: true, on: dp.R });
+  }
+  $('dispbar').innerHTML = d;
+}
+function updHint() {
+  const H = {
+    select: 'Knoten oder Stab anklicken zum Bearbeiten – Knoten ziehen zum Verschieben.', pan: 'Ziehen zum Verschieben, Mausrad zum Zoomen.',
+    member: drawStart ? 'Endpunkt anklicken (Kette wird fortgesetzt) – Esc oder rechte Maustaste beendet.' : 'Anfangspunkt im Raster anklicken.',
+    fix: 'Knoten anklicken: Einspannung setzen – Winkel im Dialog eingeben.', pin: 'Knoten anklicken: Festes Gelenklager setzen – Winkel im Dialog eingeben.', roller: 'Knoten anklicken: Verschiebliches Lager setzen – Winkel im Dialog eingeben.',
+    editMem: 'Stab anklicken: Gelenke am Anfang/Ende per Checkbox wählen.', editNode: 'Knoten anklicken: Koordinaten ändern.',
+    hingeM: 'Stab nahe am Anfang/Ende anklicken: Momentengelenk ein/aus.', hingeV: 'Stab nahe am Anfang/Ende anklicken: Querkraftgelenk ein/aus.', hingeN: 'Stab nahe am Anfang/Ende anklicken: Normalkraftgelenk ein/aus.',
+    nodeLoad: 'Knoten anklicken, um Knotenlasten einzugeben.', qload: 'Stab anklicken: Trapezlast hinzufügen.', pload: 'Stab anklicken: Einzellast hinzufügen.', temp: 'Stab anklicken: Temperaturlast hinzufügen.', trash: 'Knoten, Stab, Lager oder Last anklicken zum Löschen.',
+    xsup: 'Lager anklicken und Lagerreaktion als Xᵢ wählen.', xM: 'Stab nahe am Ende anklicken: Momentengelenk → Xᵢ = Biegemoment.', xV: 'Stab nahe am Ende anklicken: Querkraftgelenk → Xᵢ = Querkraft.', xN: 'Stab nahe am Ende anklicken: Normalkraftgelenk → Xᵢ = Normalkraft.'
+  };
+  $('hint').textContent = (step === 1 || step === 3) ? (H[tool] || '') : step === 2 ? 'Zählen Sie Lagerreaktionen, Verbindungskräfte und Scheiben.' : '';
+}
+
+/* ---------- Panel ---------- */
+function renderPanel() {
+  binds = []; let h = '';
+  document.body.classList.toggle('wide', step === 6 || step === 7);
+  if (step === 1) h = panel1(); else if (step === 2) h = panel2(); else if (step === 3) h = panel3(); else if (step === 4) h = panel4(); else if (step === 5) h = panel5(); else if (step === 6) h = panel6(); else h = panel7();
+  $('panel').innerHTML = h;
+  const gi = $('gridIn'); if (gi) gi.addEventListener('input', () => { const v = Math.max(0.05, Math.round(num(gi.value) / 0.05) * 0.05); if (isFinite(v) && v > 0) { settings.grid = +v.toFixed(2); saveLocal(); draw(); } });
+  $('panel').querySelectorAll('[data-bind]').forEach(el => {
+    const fn = binds[+el.dataset.bind];
+    el.addEventListener('change', () => { fn(el.type === 'checkbox' ? el.checked : el.value); invalidate(); });
+  });
+}
+function navBtns(prev, next, nextTip) {
+  return `<div class="row" style="margin-top:14px;justify-content:space-between">${prev ? ib('prev', '<b>Zurück</b>', 'step:' + prev) : '<span></span>'}${next ? ib('next', nextTip || '<b>Weiter</b>', 'step:' + next, { dis: !stepAllowed(next) }) : ''}</div>`;
+}
+function warnList() { return an && an.sys.warnings.length ? `<div class="box warnb">${an.sys.warnings.join('<br>')}</div>` : ''; }
+
+function panel1() {
+  if (sel && sel.kind === 'node' && nodeById(sel.id)) return nodePanel(nodeById(sel.id));
+  if (sel && sel.kind === 'member' && memById(sel.id)) return memberPanel(memById(sel.id));
+  let h = `<h2>1 · System eingeben</h2>
+  <div class="box didak"><b class="t">So gehen Sie vor</b>① Stäbe mit ${icon('member').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} im Raster zeichnen (Koordinatenursprung oben links, x nach rechts, z nach unten). ② Lager setzen. ③ Stäbe anklicken (${icon('select').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')}) und Biegesteifigkeit, Gelenke und Lasten festlegen. Die <b>gestrichelte Faser</b> liegt in Zeichenrichtung rechts – sie definiert die Vorzeichen von M und ΔT.</div>
+  <h3>Einstellungen</h3><div class="fld">
+  <label data-tip="<b>Rastermaß</b>Mit den Pfeilen in 0,05-m-Schritten ändern (Standard 1 m). Gilt für neue Punkte; vorhandene Knoten bleiben erhalten."><span>Rastermaß [m]</span><input type="number" id="gridIn" min="0.05" step="0.05" value="${settings.grid}"></label>
+  ${inp('Bezugssteifigkeit EI<sub>c</sub> [kNm²]', settings.EIc, v => settings.EIc = Math.max(1e-6, num(v)), { tip: 'Jeder Stab erhält EI = k · EI<sub>c</sub>. Bei EI-fachen Verformungen werden alle δ mit EI<sub>c</sub> multipliziert.' })}
+  ${selc('Verformungen', settings.mode, { EI: 'EI-fach (EI<sub>c</sub>·δ)'.replace(/<\/?sub>/g, ''), real: 'tatsächliche Werte' }, v => settings.mode = v)}
+  <label data-tip="<b>Normalkraftverformungen</b>Zusätzlich ∫ N̄·N/EA dx berücksichtigen. Üblich ist, sie bei biegebeanspruchten Stäben zu vernachlässigen."><span>N-Verformungen (EA)</span><span>${chk(settings.withN, v => settings.withN = v)} berücksichtigen</span></label>
+  </div>
+  <p class="kv">Werte für neue Stäbe: EA = ${fmt(settings.EA)} kN, h = ${fmt(settings.h)} m, α<sub>T</sub> = ${fmt(settings.alphaT)} 1/K (im Stab-Dialog änderbar).</p>`;
+  h += `<h3>Übersicht</h3><p>${model.nodes.length} Knoten · ${model.members.length} Stäbe · ${model.nodes.filter(n => n.support).length} Lager</p>`;
+  if (model.members.length) {
+    h += `<table class="t"><tr><th class="l">Stab</th><th>Knoten</th><th>L [m]</th><th>EI/EI<sub>c</sub></th><th class="l">Gelenke</th><th>Lasten</th></tr>` + model.members.map(m => {
+      const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z);
+      const g = ['s', 'e'].map(e => ['N', 'V', 'M'].filter(c => m.rel[e][c]).map(c => c + (e === 's' ? '<sub>a</sub>' : '<sub>e</sub>')).join(' ')).filter(Boolean).join(' ');
+      return `<tr><td class="l"><a href="#" data-act="selm:${m.id}">${m.id}</a></td><td>${m.n1}→${m.n2}</td><td>${fmt(L)}</td><td>${fmt(+m.EIk)}</td><td class="l">${g || '–'}</td><td>${m.loads.length}</td></tr>`;
+    }).join('') + '</table>';
+  } else h += `<div class="box info">Noch kein System. Zeichnen Sie Stäbe oder laden Sie ein ${icon('book').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} Beispiel.</div>`;
+  h += warnList();
+  h += navBtns(0, 2, '<b>Weiter zu Schritt 2</b>Grad der statischen Unbestimmtheit bestimmen');
+  return h;
+}
+function nodePanel(n) {
+  const s = n.support; const L = n.loads;
+  let h = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Knoten ${n.id}</h2><span>${ib('trash', '<b>Knoten löschen</b>inkl. angeschlossener Stäbe', 'delnode:' + n.id, { sm: true, cls: 'danger' })} ${ib('x', '<b>Schließen</b>', 'unsel', { sm: true })}</span></div>
+  <div class="fld">${inp('x [m]', n.x, v => moveNode(n, num(v), n.z))}${inp('z [m] (nach unten)', n.z, v => moveNode(n, n.x, num(v)))}</div>
+  <h3>Lager</h3><div class="fld">
+  ${selc('Lagerart', s ? s.type : '', { '': 'kein Lager', fix: SUPNAME.fix, pin: SUPNAME.pin, roller: SUPNAME.roller }, v => { n.support = v ? { type: v, angle: s ? s.angle : 0 } : null; })}
+  ${s ? inp('Lagerdrehwinkel α [°] (Uhrzeigersinn)', s.angle || 0, v => s.angle = num(v), { tip: 'α = 0: Lager unter dem Knoten. Positiver Winkel dreht im Uhrzeigersinn (z.B. 90°: Einspannung in einer Wand links, −90°: rechts).' }) : ''}
+  </div>`;
+  if (s) h += `<p class="kv">${s.type === 'roller' ? 'Lagerkraft wirkt senkrecht zur Gleitebene, also in Richtung (−sin α, cos α).' : 'Lagerkraftrichtungen: 1 = (cos α, sin α), 2 = (−sin α, cos α)' + (s.type === 'fix' ? ', dazu das Einspannmoment.' : '.')}</p>`;
+  h += `<h3>Knotenlasten</h3><div class="fld">${inp('F<sub>x</sub> [kN] (→ positiv)', L.Fx, v => L.Fx = num(v))}${inp('F<sub>z</sub> [kN] (↓ positiv)', L.Fz, v => L.Fz = num(v))}${inp('M [kNm] (↻ positiv)', L.M, v => L.M = num(v))}</div>`;
+  h += `<p class="kv">Angeschlossene Stäbe: ${model.members.filter(m => m.n1 === n.id || m.n2 === n.id).map(m => m.id).join(', ')}</p>`;
+  return h;
+}
+function moveNode(n, x, z) { if (model.nodes.some(o => o !== n && Math.abs(o.x - x) < 1e-9 && Math.abs(o.z - z) < 1e-9)) return; n.x = x; n.z = z; }
+function memberPanel(m) {
+  const A = nodeById(m.n1), B = nodeById(m.n2), L = Math.hypot(B.x - A.x, B.z - A.z), ang = Math.atan2(B.z - A.z, B.x - A.x) * 180 / Math.PI;
+  let h = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Stab ${m.id}</h2><span>${ib('flip', '<b>Stabrichtung umkehren</b>Anfang und Ende tauschen (gestrichelte Faser wechselt die Seite)', 'flip:' + m.id, { sm: true })} ${ib('trash', '<b>Stab löschen</b>', 'delmem:' + m.id, { sm: true, cls: 'danger' })} ${ib('x', '<b>Schließen</b>', 'unsel', { sm: true })}</span></div>
+  <p class="kv">Knoten ${m.n1} (Anfang a) → Knoten ${m.n2} (Ende e) · L = ${fmt(L)} m · Neigung ${fmt(ang)}°</p>
+  <h3>Querschnitt</h3><div class="fld">
+  ${inp('EI / EI<sub>c</sub> (Faktor k)', m.EIk, v => m.EIk = Math.max(1e-6, num(v)), { tip: `EI = k · EI<sub>c</sub> = ${fmt((+m.EIk) * settings.EIc)} kNm²` })}
+  ${inp('EA [kN]', m.EA, v => m.EA = Math.max(1e-6, num(v)), { tip: 'Nur wirksam, wenn N-Verformungen berücksichtigt werden.' })}
+  ${inp('Querschnittshöhe h [m]', m.h, v => m.h = Math.max(1e-6, num(v)), { tip: 'Für die Krümmung aus Temperaturdifferenz κ = α<sub>T</sub>·ΔT/h' })}
+  ${inp('α<sub>T</sub> [1/K]', m.alphaT, v => m.alphaT = num(v))}
+  </div>
+  <h3>Gelenke</h3>
+  <table class="t hinge"><tr><th class="l"></th><th data-tip="<b>Normalkraftgelenk</b>N = 0 (Schiebehülse)">N-Gelenk</th><th data-tip="<b>Querkraftgelenk</b>V = 0 (Parallelführung)">V-Gelenk</th><th data-tip="<b>Momentengelenk</b>M = 0">M-Gelenk</th></tr>
+  ${['s', 'e'].map(e => `<tr><td class="l">${e === 's' ? 'Stabanfang (Knoten ' + m.n1 + ')' : 'Stabende (Knoten ' + m.n2 + ')'}</td>${['N', 'V', 'M'].map(c => `<td>${chk(m.rel[e][c], v => m.rel[e][c] = v ? 1 : 0)}</td>`).join('')}</tr>`).join('')}</table>
+  <h3>Stablasten</h3>`;
+  m.loads.forEach((l, i) => {
+    const del = ib('trash', '<b>Last entfernen</b>', `delload:${m.id}:${i}`, { sm: true, cls: 'danger' });
+    if (l.type === 'q') h += `<div class="loadcard"><div class="hd">${icon('qload').replace('<svg', '<svg style="width:18px;height:18px"')} Trapezlast ${del}</div><div class="fld">
+      ${selc('Richtung', l.dir, DIRQ, v => l.dir = v, { full: true })}
+      ${inp('q<sub>a</sub> [kN/m]', l.qa, v => l.qa = num(v))}${inp('q<sub>e</sub> [kN/m]', l.qb, v => l.qb = num(v))}
+      ${inp('von x = a [m]', l.a, v => l.a = Math.max(0, num(v)))}${inp('bis x = b [m]', l.b, v => l.b = String(v).trim() === '' ? '' : num(v), { ph: 'L = ' + fmt(L) })}</div></div>`;
+    else if (l.type === 'P') h += `<div class="loadcard"><div class="hd">${icon('pload').replace('<svg', '<svg style="width:18px;height:18px"')} Einzellast ${del}</div><div class="fld">
+      ${selc('Richtung', l.dir, DIRP, v => l.dir = v, { full: true })}${inp('P [kN]', l.P, v => l.P = num(v))}${inp('Stelle x = a [m]', l.a, v => l.a = Math.min(L, Math.max(0, num(v))))}</div></div>`;
+    else h += `<div class="loadcard"><div class="hd">${icon('temp').replace('<svg', '<svg style="width:18px;height:18px"')} Temperatur ${del}</div><div class="fld">
+      ${inp('T<sub>N</sub> [K] gleichmäßig', l.TN, v => l.TN = num(v), { tip: 'Gleichmäßige Temperaturänderung in der Schwerachse → Dehnung ε = α<sub>T</sub>·T<sub>N</sub>' })}
+      ${inp('ΔT = T<sub>u</sub> − T<sub>o</sub> [K]', l.dT, v => l.dT = num(v), { tip: 'T<sub>u</sub>: Temperatur an der gestrichelten Faser, T<sub>o</sub>: gegenüberliegende Seite → Krümmung κ = α<sub>T</sub>·ΔT/h' })}</div>
+      <p class="kv">h = ${fmt(+m.h)} m, α<sub>T</sub> = ${fmt(+m.alphaT)} 1/K → κ<sub>T</sub> = ${fmt((+m.alphaT) * (+l.dT || 0) / (+m.h))} 1/m</p></div>`;
+  });
+  h += `<div class="row">${ib('qload', '<b>Trapezlast hinzufügen</b>', 'addq:' + m.id)}${ib('pload', '<b>Einzellast hinzufügen</b>', 'addp:' + m.id)}${ib('temp', '<b>Temperaturlast hinzufügen</b>', 'addt:' + m.id)}</div>`;
+  return h;
+}
+
+/* ---------- Schritt 2 ---------- */
+function countTables(c, rep) {
+  let h = `<table class="t"><tr><th class="l">Scheibe</th><th class="l">Stäbe</th></tr>${c.discs.map(d => `<tr><td class="l"><b>${d.name}</b></td><td class="l">${d.members.join(', ')}</td></tr>`).join('')}<tr><th class="l">p</th><th class="l">${c.p}</th></tr></table>`;
+  const J = c.nodes.filter(n => n.joint);
+  h += `<table class="t"><tr><th class="l">Knoten</th><th class="l">angeschlossene Teile (übertragene Kräfte)</th><th>−</th><th>v</th></tr>${J.length ? J.map(n => `<tr><td class="l">${n.id}</td><td class="l">${n.parts.map(q => `${q.desc}: ${q.c}`).join('<br>')}</td><td>${n.cn}</td><td>${n.v}</td></tr>`).join('') : '<tr><td class="l" colspan="4">keine Gelenke</td></tr>'}
+  ${c.rings.map(r => `<tr><td class="l">Ring</td><td class="l">Scheibe ${r.disc}: geschlossener Ring, aufgeschnitten an Knoten ${r.nid} (Stab ${r.mid})</td><td></td><td>3</td></tr>`).join('')}<tr><th class="l" colspan="3">Summe</th><th>${c.v}</th></tr></table>`;
+  if (!rep) h += `<p class="kv">v je Gelenkknoten = Σ übertragene Kräfte der angeschlossenen Teile − 3 (Bezug auf ein Teil; sind alle Teile momentenfrei angeschlossen, entfällt die Momentenbedingung des Knotens: − 2).</p>`;
+  return h;
+}
+function panel2() {
+  const c = an.cnt;
+  let h = `<h2>2 · Grad der statischen Unbestimmtheit</h2>
+  <div class="formula">n<sub>s</sub> = r + v − 3·p</div>
+  <div class="box didak"><b class="t">Abzählkriterium</b><b>r</b> = Anzahl der Lagerreaktionen, <b>v</b> = Anzahl der Verbindungskräfte zwischen den Scheiben, <b>p</b> = Anzahl der Scheiben.<br><b>Scheiben:</b> Biegesteif miteinander verbundene Stäbe bilden <i>eine</i> Scheibe – geteilt wird nur an Gelenken. Ein Momentengelenk zwischen zwei Scheiben überträgt 2 Verbindungskräfte, ein Gelenk, das k Scheiben verbindet, 2·(k − 1); N- bzw. V-Gelenke übertragen 2 (N bzw. V entfällt).<br><b>Geschlossene Ringe:</b> Ein biegesteif geschlossener Rahmen wird gedanklich aufgeschnitten – an der Schnittstelle wirken 3 Verbindungskräfte (N, V, M).</div>
+  <p>Zählen Sie selbst und tragen Sie Ihre Werte ein:</p>
+  <div class="cntin">${['r', 'v', 'p', 'ns'].map(k => { let cls = ''; if (cnt.checked && cnt[k] !== '') { const consistent = ['r', 'v', 'p', 'ns'].every(q => cnt[q] !== '') && (+cnt.r) + (+cnt.v) - 3 * (+cnt.p) === +cnt.ns && +cnt.ns === an.ns && +cnt.r === c.r;
+      let ok = k === 'r' ? +cnt.r === c.r : k === 'ns' ? +cnt.ns === an.ns : +cnt[k] === c[k];
+      if (ok) cls = 'good'; else if ((k === 'v' || k === 'p') && consistent) cls = 'alt'; else cls = 'bad'; } const id = bind(v => cnt[k] = String(v).trim()); return `<label><span>${k === 'ns' ? 'n<sub>s</sub>' : k}</span><input data-bind="${id}" class="${cls}" value="${cnt[k]}" inputmode="numeric"></label>`; }).join('')}</div>
+  <div class="row">${ib('check', '<b>Prüfen</b>Eingaben kontrollieren', 'cntcheck')}${ib('eye', '<b>Lösung anzeigen</b>Zählung der App mit Erläuterung', 'cntshow', { on: cnt.show })}</div>`;
+  if (cnt.checked) {
+    const r = +cnt.r, v = +cnt.v, p = +cnt.p, ns = +cnt.ns; const msgs = [];
+    const filled = ['r', 'v', 'p', 'ns'].every(k => cnt[k] !== '' && isFinite(+cnt[k]));
+    if (!filled) msgs.push(['warnb', 'Bitte alle vier Werte eingeben.']);
+    else {
+      if (r + v - 3 * p !== ns) msgs.push(['errb', `Rechenfehler: r + v − 3·p = ${r} + ${v} − 3·${p} = ${r + v - 3 * p} ≠ ${ns}.`]);
+      msgs.push(r === c.r ? ['okb', `r = ${r} ✓`] : ['errb', `r = ${r} ist nicht richtig – prüfen Sie die Wertigkeit der Lager.`]);
+      const cons = r + v - 3 * p === ns && ns === an.ns && r === c.r;
+      msgs.push(v === c.v ? ['okb', `v = ${v} ✓`] : cons ? ['warnb', `v = ${v}: abweichende, aber in sich stimmige Zählweise (App: v = ${c.v} mit Scheiben, die nur an Gelenken geteilt werden).`] : ['errb', `v = ${v} ist nicht richtig – zählen Sie die an den Gelenken übertragenen Verbindungskräfte${an.cnt.rings.length ? ' und die Schnittkräfte geschlossener Ringe' : ''}.`]);
+      msgs.push(p === c.p ? ['okb', `p = ${p} ✓`] : cons ? ['warnb', `p = ${p}: abweichende, aber in sich stimmige Zählweise (App: p = ${c.p}).`] : ['errb', `p = ${p} ist nicht richtig – biegesteif verbundene Stäbe bilden eine Scheibe, geteilt wird nur an Gelenken.`]);
+      if (ns === an.ns && an.kin === 0) msgs.push(['okb', `n<sub>s</sub> = ${ns} ✓`]);
+      else if (ns === c.ns && an.kin > 0) msgs.push(['warnb', `Das Abzählkriterium ergibt tatsächlich ${c.ns}. Aber Vorsicht: Es ist nur notwendig, nicht hinreichend – siehe unten.`]);
+      else msgs.push(['errb', `n<sub>s</sub> = ${ns} ist nicht richtig.`]);
+    }
+    h += msgs.map(([k, t]) => `<div class="box ${k}">${t}</div>`).join('');
+  }
+  if (cnt.show) {
+    h += `<h3>Lösung</h3><div class="formula">n<sub>s</sub> = ${c.r} + ${c.v} − 3·${c.p} = <b>${c.ns}</b></div>`;
+    h += `<table class="t"><tr><th class="l">Lager (Knoten)</th><th class="l">Art</th><th>r</th></tr>${c.sup.map(s => `<tr><td class="l">${s.id}</td><td class="l">${SUPNAME[s.type]}</td><td>${s.k}</td></tr>`).join('')}<tr><th class="l" colspan="2">Summe</th><th>${c.r}</th></tr></table>`;
+    h += countTables(c, false);
+    h += `<div class="box info"><b>Kontrolle über die Gleichgewichtsmatrix:</b> ${an.sys.E} Gleichgewichtsbedingungen, ${an.sys.U} unbekannte Kraftgrößen, Rang ${an.R} → statisch unbestimmt n<sub>s</sub> = ${an.ns}, kinematisch unbestimmt ${an.kin}.</div>`;
+  }
+  if (cnt.show || (cnt.checked && cnt.ns !== '' && (+cnt.ns === an.ns || +cnt.ns === an.cnt.ns))) {
+    if (an.kin > 0) h += `<div class="box errb"><b>Das System ist kinematisch (verschieblich)${an.kin > 1 ? ', ' + an.kin + '-fach' : ''}!</b> Das Abzählkriterium ist nur eine notwendige Bedingung. Die gestrichelte Figur zeigt eine mögliche Bewegung ohne Verformung. Ergänzen Sie in Schritt 1 Lager oder entfernen Sie Gelenke.</div>`;
+    else if (an.ns === 0) h += `<div class="box warnb"><b>Das System ist statisch bestimmt.</b> Das Kraftgrößenverfahren wird nicht benötigt. Für diese Übung: Lager ergänzen oder Gelenke entfernen, sodass das System 1- bis 3-fach statisch unbestimmt ist.</div>`;
+    else if (an.ns > 3) h += `<div class="box warnb"><b>Das System ist ${an.ns}-fach statisch unbestimmt.</b> Diese Lernsoftware behandelt 1- bis 3-fach unbestimmte Systeme. Passen Sie das System in Schritt 1 an: <i>Stab anklicken → Gelenke</i> (N-, V- oder M-Gelenk am Stabanfang oder -ende) oder Lager ändern.</div>`;
+    else h += `<div class="box okb"><b>${an.ns}-fach statisch unbestimmt</b> und kinematisch stabil – weiter zum statisch bestimmten Grundsystem.</div>`;
+  }
+  h += navBtns(1, 3, '<b>Weiter zu Schritt 3</b>Grundsystem wählen');
+  return h;
+}
+
+/* ---------- Schritt 3 ---------- */
+function panel3() {
+  const pr = res.pr; const ns = an.ns;
+  let h = `<h2>3 · Statisch bestimmtes Grundsystem</h2>
+  <div class="box didak"><b class="t">Idee des Kraftgrößenverfahrens</b>Das ${ns}-fach statisch unbestimmte System wird durch Lösen von genau <b>${ns}</b> Bindung${ns > 1 ? 'en' : ''} in ein statisch bestimmtes <b>Grundsystem</b> überführt. Die gelösten Schnittgrößen bzw. Lagerreaktionen werden als unbekannte Kraftgrößen <b>X<sub>i</sub></b> wieder angesetzt. Ihre Größe ergibt sich später aus der Forderung, dass an den gelösten Stellen keine Klaffung entstehen darf (Verträglichkeit).</div>
+  <p>Werkzeuge links: ${icon('xsup').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} Lagerbindung lösen, ${icon('xM').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} Momentengelenk, ${icon('xV').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} Querkraftgelenk, ${icon('xN').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} Normalkraftgelenk einfügen.</p>
+  <h3>Gewählte Unbekannte (${xs.length} von ${ns})</h3>`;
+  if (!xs.length) h += `<p class="kv">Noch keine Bindung gelöst.</p>`;
+  xs.forEach((x, i) => h += `<div class="xchip"><b>X<sub>${i + 1}</sub></b><span>${xDesc(x)}</span>${ib('x', '<b>Entfernen</b>Bindung wiederherstellen', 'delx:' + i, { sm: true, cls: 'danger' })}</div>`);
+  if (pr.kin > 0) h += `<div class="box errb"><b>Achtung – Kinematik!</b> Durch die gewählten Freisetzungen ist das Grundsystem ${pr.kin > 1 ? pr.kin + '-fach ' : ''}verschieblich geworden (gestrichelte Figur). Ein kinematisches Grundsystem kann die Lasten nicht abtragen. ${xs.length > ns ? 'Sie haben mehr Bindungen gelöst als nötig. ' : ''}Typische Ursachen: drei Gelenke auf einer Geraden, Lösen der einzigen Horizontalbindung, zwei Gelenke am selben Knoten oder ein Gelenk an einem Stabende, dessen Moment bereits durch das Gleichgewicht festliegt.</div>`;
+  else if (pr.ns > 0) h += `<div class="box warnb">Das Grundsystem ist noch <b>${pr.ns}-fach</b> statisch unbestimmt – lösen Sie ${pr.ns === 1 ? 'eine weitere Bindung' : pr.ns + ' weitere Bindungen'}.</div>`;
+  else h += `<div class="box okb"><b>✓ Statisch bestimmtes, kinematisch stabiles Grundsystem.</b> Weiter zum 0-System.</div>`;
+  h += `<details><summary>Tipps für eine sinnvolle Wahl</summary><ul style="padding-left:18px;margin:6px 0;line-height:1.45">
+  <li>Momentengelenke über Zwischenstützen (Durchlaufträger) oder in Rahmenecken führen auf übersichtliche, örtlich begrenzte M<sub>i</sub>-Linien.</li>
+  <li>Bei Einspannungen ist das Einspannmoment eine naheliegende Unbekannte (Einspannung → Gelenklager).</li>
+  <li>Die gelöste Bindung muss das System nicht beweglich machen: Prüfen Sie z. B., dass noch eine Horizontalbindung vorhanden ist.</li>
+  <li>Jede zulässige Wahl führt zum selben Endergebnis – nur der Rechenaufwand unterscheidet sich.</li></ul></details>`;
+  h += navBtns(2, 4, '<b>Weiter zu Schritt 4</b>0-System');
+  return h;
+}
+
+/* ---------- Schritt 4 / 5 ---------- */
+function memberTable(st, key) {
+  return `<table class="t"><tr><th class="l">Stab</th><th>${key}(a)</th><th>${key}(L/2)</th><th>${key}(e)</th><th>extr.</th></tr>${model.members.map(m => {
+    const s = st[m.id]; const a = KGV.forcesAt(s, 0)[key], c = KGV.forcesAt(s, s.L / 2)[key], e = KGV.forcesAt(s, s.L)[key];
+    let ex = 0; for (let k = 0; k <= 200; k++) { const v = KGV.forcesAt(s, s.L * k / 200)[key]; if (Math.abs(v) > Math.abs(ex)) ex = v; }
+    return `<tr><td class="l">${m.id}</td><td>${fmt(a)}</td><td>${fmt(c)}</td><td>${fmt(e)}</td><td>${fmt(ex)}</td></tr>`;
+  }).join('')}</table>`;
+}
+function panel4() {
+  const fac = dispFac(); const hasT = model.members.some(m => m.loads.some(l => l.type === 'T'));
+  let h = `<h2>4 · 0-System (Lastzustand)</h2>
+  <div class="box didak"><b class="t">Was passiert hier?</b>Das statisch bestimmte Grundsystem wird mit den <b>äußeren Lasten</b> belastet, alle X<sub>i</sub> = 0. Weil Bindungen fehlen, verformt es sich anders als das wirkliche System: An den gelösten Stellen entstehen <b>unzulässige Verformungen</b> δ<sub>i0</sub> (Klaffungen, Knicke, Lagerverschiebungen). ${hasT ? 'Die Temperaturlast erzeugt im statisch bestimmten Grundsystem <b>keine Schnittgrößen</b>, aber Verformungen.' : ''}</div>
+  <p>Schalten Sie oben links zwischen ${icon('dM').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} M<sub>0</sub>-Linie und ${icon('dDef').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} Verformungsfigur um.</p>
+  <h3>Unzulässige Verformungen im 0-System</h3>
+  <table class="t"><tr><th class="l">Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((x, k) => `<tr><td class="l nowrap">${dName(k + 1, 0)}</td><td class="l">${gapMeaning(k)}</td><td class="nowrap">${fmt(res.d0[k] * fac)} ${unitD(k, 0)}</td></tr>`).join('')}</table>
+  <p class="kv">Berechnet mit dem Arbeitssatz: ${dName('i', 0)} = ${settings.mode === 'EI' ? 'EI<sub>c</sub>·' : ''}Σ∫ M<sub>i</sub>·M<sub>0</sub>/EI dx${hasT ? ' + Σ∫ M<sub>i</sub>·α<sub>T</sub>ΔT/h dx + Σ∫ N<sub>i</sub>·α<sub>T</sub>T<sub>N</sub> dx' : ''}${settings.withN ? ' + Σ∫ N<sub>i</sub>·N<sub>0</sub>/EA dx' : ''} (Herleitung in Schritt 6). In der Verformungsfigur sind die δ als Winkel (Knick am Gelenk, Verdrehung am Lager) bzw. als Strecke (Klaffung, Lagerverschiebung) bemaßt – im selben Überhöhungsmaßstab wie die Biegelinie.</p>
+  <h3>M<sub>0</sub> [kNm]</h3>${memberTable(res.states[0].st, 'M')}`;
+  if (disp[4].N) h += `<h3>N<sub>0</sub> [kN]</h3>${memberTable(res.states[0].st, 'N')}`;
+  if (disp[4].V) h += `<h3>V<sub>0</sub> [kN]</h3>${memberTable(res.states[0].st, 'V')}`;
+  h += navBtns(3, 5, '<b>Weiter zu Schritt 5</b>Einheitszustände X<sub>i</sub> = 1');
+  return h;
+}
+function panel5() {
+  const fac = dispFac(); const i = curX; const n = xs.length;
+  let h = `<h2>5 · Einheitszustände X<sub>i</sub> = 1</h2>
+  <div class="subtabs">${xs.map((x, k) => `<button data-act="curx:${k + 1}" class="${curX === k + 1 ? 'on' : ''}" data-tip="${esc('<b>' + (k + 1) + '-System</b>' + xDesc(x))}">X${'₁₂₃'[k]} = 1</button>`).join('')}</div>
+  <div class="box didak"><b class="t">${i}-System</b>Das Grundsystem wird <b>nur</b> durch die Kraftgröße X<sub>${i}</sub> = 1 belastet (${xDesc(xs[i - 1])}). Die Verformungen an allen gelösten Stellen k heißen δ<sub>k${i}</sub>: Verformung an der Stelle k infolge X<sub>${i}</sub> = 1. Sie bilden die ${i}. Spalte der Flexibilitätsmatrix.</div>
+  <table class="t"><tr><th class="l">Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((x, k) => `<tr><td class="l nowrap">${dName(k + 1, i)}</td><td class="l">${gapMeaning(k)}</td><td class="nowrap">${fmt(res.D[k][i - 1] * fac)} ${unitD(k, i)}</td></tr>`).join('')}</table>
+  ${n > 1 ? `<p class="kv">Satz von Maxwell: δ<sub>ik</sub> = δ<sub>ki</sub> – vergleichen Sie die Werte der verschiedenen X-Systeme.</p>` : ''}
+  <p class="kv">δ<sub>${i}${i}</sub> ist immer positiv: ∫ M<sub>${i}</sub>² / EI dx &gt; 0.</p>
+  <h3>M<sub>${i}</sub> [${isMomX(i - 1) ? '–' : 'm'}] infolge X<sub>${i}</sub> = 1</h3>${memberTable(res.states[i].st, 'M')}`;
+  h += navBtns(4, 6, '<b>Weiter zu Schritt 6</b>Flexibilitätsmatrix');
+  return h;
+}
+
+/* ---------- Schritt 6 ---------- */
+function matHtml(rows, cls) { return `<table${cls ? ` class="${cls}"` : ''}>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`; }
+function contribTable(parts, i, k) {
+  const fac = dispFac(); const hasT = parts.some(p => Math.abs(p.tm) + Math.abs(p.tn) > 0);
+  const sti = res.states[i].st, stk = res.states[k].st;
+  const M3 = (st, m) => { const s = st[m.id]; return [KGV.forcesAt(s, 0).M, KGV.forcesAt(s, s.L / 2).M, KGV.forcesAt(s, s.L).M].map(v => fmt(v, 3)).join(' | '); };
+  return `<table class="t"><tr><th class="l">Stab</th><th>L</th><th>EI/EI<sub>c</sub></th><th>M<sub>${i}</sub>: a | m | e</th><th>M<sub>${k}</sub>: a | m | e</th><th>∫M<sub>${i}</sub>M<sub>${k}</sub>/EI</th>${settings.withN ? `<th>∫N<sub>${i}</sub>N<sub>${k}</sub>/EA</th>` : ''}${hasT ? '<th>Temperatur</th>' : ''}<th>Summe</th></tr>` +
+    parts.map(p => { const m = memById(p.mid); return `<tr><td class="l">${p.mid}</td><td>${fmt(p.L, 3)}</td><td>${fmt(p.EIk, 3)}</td><td class="nowrap">${M3(sti, m)}</td><td class="nowrap">${M3(stk, m)}</td><td>${fmt(p.mm * fac)}</td>${settings.withN ? `<td>${fmt(p.nn * fac)}</td>` : ''}${hasT ? `<td>${fmt((p.tm + p.tn) * fac)}</td>` : ''}<td><b>${fmt(p.sum * fac)}</b></td></tr>`; }).join('') +
+    `<tr><th class="l" colspan="${5 + (settings.withN ? 1 : 0) + (hasT ? 1 : 0)}">${dName(i, k)}</th><th>${fmt(parts.reduce((s, p) => s + p.sum, 0) * fac)}</th></tr></table>`;
+}
+function panel6() {
+  const fac = dispFac(); const n = xs.length; const hasT = model.members.some(m => m.loads.some(l => l.type === 'T'));
+  const E = settings.mode === 'EI';
+  let h = `<h2>6 · Elastizitätsgleichungen (Verträglichkeit)</h2>
+  <div class="box didak"><b class="t">Verträglichkeitsbedingung</b>Im wirklichen System gibt es an den gelösten Stellen <b>keine Klaffung</b>. Die Gesamtverformung aus Last und allen X<sub>k</sub> muss dort verschwinden (Superposition):
+  <div class="formula">δ<sub>i</sub> = δ<sub>i0</sub> + Σ<sub>k</sub> δ<sub>ik</sub>·X<sub>k</sub> = 0 &nbsp;&nbsp; (i = 1 … ${n})</div>
+  Die Verformungen δ werden mit dem <b>Prinzip der virtuellen Kräfte</b> (Arbeitssatz) bestimmt – die Einheitszustände X<sub>i</sub> = 1 sind dabei die virtuellen Kraftzustände:
+  <div class="formula" style="font-size:15px">δ<sub>ik</sub> = Σ ∫ M<sub>i</sub>·M<sub>k</sub> / EI dx${settings.withN ? ' + Σ ∫ N<sub>i</sub>·N<sub>k</sub> / EA dx' : ''}</div>
+  <div class="formula" style="font-size:15px">δ<sub>i0</sub> = Σ ∫ M<sub>i</sub>·M<sub>0</sub> / EI dx${settings.withN ? ' + Σ ∫ N<sub>i</sub>·N<sub>0</sub> / EA dx' : ''}${hasT ? ' + Σ ∫ M<sub>i</sub>·α<sub>T</sub>·ΔT/h dx + Σ ∫ N<sub>i</sub>·α<sub>T</sub>·T<sub>N</sub> dx' : ''}</div>
+  ${settings.withN ? '' : '<span class="kv">Normal- und Querkraftverformungen werden vernachlässigt.</span>'} ${E ? `<br>Gerechnet wird mit <b>EI-fachen</b> Verformungen: alle Gleichungen werden mit EI<sub>c</sub> = ${fmt(settings.EIc)} kNm² multipliziert – die X<sub>i</sub> ändern sich dadurch nicht. Stäbe mit EI = k·EI<sub>c</sub> gehen mit dem Faktor 1/k ein.` : ''}</div>`;
+  // Matrix
+  const Drows = res.D.map(r => r.map(v => fmt(v * fac))); const d0 = res.d0.map(v => [fmt(v * fac)]); const Xr = xs.map((x, k) => [`X<sub>${k + 1}</sub>`]);
+  h += `<h3>Flexibilitätsmatrix und Lastvektor</h3><div style="text-align:center"><div class="mat"><span>${E ? 'EI<sub>c</sub>·' : ''}</span>${matHtml(Drows)}<span>·</span>${matHtml(Xr)}<span>+ ${E ? 'EI<sub>c</sub>·' : ''}</span>${matHtml(d0)}<span>=</span>${matHtml(xs.map(() => ['0']))}</div></div>
+  <p class="kv">Einheiten: ${xs.map((x, k) => `${dName(k + 1, 0)} [${unitD(k, 0)}]`).join(', ')}; ${xs.map((x, k) => `X<sub>${k + 1}</sub> [${unitX(k)}]`).join(', ')}. Die Matrix ist symmetrisch (Maxwell) und positiv definit.</p>`;
+  h += `<h3>Herleitung der δ-Zahlen (Integration je Stab)</h3><p class="kv">Spalten „a | m | e“: Momentenordinaten am Stabanfang, in Stabmitte und am Stabende – zum Nachrechnen mit der Integraltafel (Koppeltafel) bzw. der Simpsonregel.</p>`;
+  for (let i = 1; i <= n; i++) for (let k = i; k <= n; k++) h += `<details><summary>${dName(i, k)}${i !== k ? ' = ' + dName(k, i) : ''} = ${fmt(res.D[i - 1][k - 1] * fac)} ${unitD(i - 1, k)}</summary>${contribTable(res.Dparts[i - 1][k - 1], i, k)}</details>`;
+  for (let i = 1; i <= n; i++) h += `<details><summary>${dName(i, 0)} = ${fmt(res.d0[i - 1] * fac)} ${unitD(i - 1, 0)}</summary>${contribTable(res.d0parts[i - 1], i, 0)}</details>`;
+  h += `<h3>Gleichungssystem</h3>` + xs.map((x, i) => `<div class="eqline">${xs.map((y, k) => `${k ? (res.D[i][k] * fac < 0 ? ' − ' : ' + ') : (res.D[i][k] * fac < 0 ? '−' : '')}${fmt(Math.abs(res.D[i][k] * fac))}·X<sub>${k + 1}</sub>`).join('')} ${res.d0[i] * fac < 0 ? '−' : '+'} ${fmt(Math.abs(res.d0[i] * fac))} = 0</div>`).join('');
+  if (!res.X) {
+    h += `<div class="box errb"><b>Die Flexibilitätsmatrix ist singulär.</b> Mindestens eine Unbekannte erzeugt keine Biegeverformung (z. B. eine Längskraft in einem geraden Träger, wenn Normalkraftverformungen vernachlässigt werden). Aktivieren Sie in Schritt 1 „N-Verformungen berücksichtigen“ oder wählen Sie ein anderes Grundsystem.</div>`;
+  } else {
+    h += `<h3>Lösung</h3><div class="box okb" style="font-size:15px">${xs.map((x, k) => `X<sub>${k + 1}</sub> = <b>${fmt(res.X[k])}</b> ${unitX(k)}`).join(' &nbsp;·&nbsp; ')}</div>
+    <p class="kv">${n === 1 ? `X<sub>1</sub> = −δ<sub>10</sub> / δ<sub>11</sub> = −(${fmt(res.d0[0] * fac)}) / ${fmt(res.D[0][0] * fac)}` : 'Lösung des linearen Gleichungssystems δ·X = −δ<sub>0</sub>'}. ${xs.map((x, k) => res.X[k] < 0 ? `X<sub>${k + 1}</sub> &lt; 0: wirkt entgegen der angenommenen Richtung von X<sub>${k + 1}</sub> = 1.` : '').filter(Boolean).join(' ')}</p>`;
+  }
+  h += navBtns(5, 7, '<b>Weiter zu Schritt 7</b>Endgültige Schnittgrößen und Lagerkräfte');
+  return h;
+}
+
+/* ---------- Schritt 7 ---------- */
+function panel7() {
+  const n = xs.length; const fac = dispFac();
+  let h = `<h2>7 · Endzustand</h2>
+  <div class="box didak"><b class="t">Superposition</b>Mit den nun bekannten X<sub>i</sub> ergeben sich alle Zustandsgrößen durch Überlagerung von 0-System und Einheitszuständen:
+  <div class="formula">M = M<sub>0</sub>${xs.map((x, k) => ` + X<sub>${k + 1}</sub>·M<sub>${k + 1}</sub>`).join('')}</div>
+  <div class="eqline" style="text-align:center">M = M<sub>0</sub>${xs.map((x, k) => ` ${res.X[k] < 0 ? '−' : '+'} ${fmt(Math.abs(res.X[k]))}·M<sub>${k + 1}</sub>`).join('')}</div>
+  Ebenso N, V und alle Lagerreaktionen.</div>`;
+  h += `<h3>Endgültige Momente [kNm]</h3>${memberTable(res.final.st, 'M')}`;
+  if (disp[7].N) h += `<h3>Normalkräfte [kN]</h3>${memberTable(res.final.st, 'N')}`;
+  if (disp[7].V) h += `<h3>Querkräfte [kN]</h3>${memberTable(res.final.st, 'V')}`;
+  h += `<h3>Lagerkräfte</h3><p class="kv">Wirkung des Lagers auf das Tragwerk; R<sub>x</sub> positiv nach rechts, R<sub>z</sub> positiv nach unten, M positiv im Uhrzeigersinn.</p>
+  <table class="t"><tr><th class="l">Knoten</th><th class="l">Lager</th><th>R<sub>x</sub> [kN]</th><th>R<sub>z</sub> [kN]</th><th>M [kNm]</th></tr>${res.reactions.map(r => { const nd = nodeById(r.nid); return `<tr><td class="l">${r.nid}</td><td class="l">${SUPNAME[nd.support.type].split(' (')[0]}${nd.support.angle ? ` (α=${fmt(nd.support.angle)}°)` : ''}</td><td>${fmt(r.Rx)}</td><td>${fmt(r.Rz)}</td><td>${nd.support.type === 'fix' ? fmt(r.M) : '–'}</td></tr>`; }).join('')}</table>`;
+  if (res.reactions.some(r => nodeById(r.nid).support.angle)) h += `<p class="kv">In Lagerrichtungen: ${res.reactions.filter(r => nodeById(r.nid).support.angle).map(r => `Knoten ${r.nid}: ${Object.entries(r.comps).filter(([c]) => c !== '2').map(([c, v]) => `R<sub>${+c + 1}</sub> = ${fmt(v)} kN`).join(', ')}`).join('; ')}</p>`;
+  // Gleichgewicht
+  let Fx = 0, Fz = 0, M = 0;
+  res.reactions.forEach(r => { const nd = nodeById(r.nid); Fx += r.Rx; Fz += r.Rz; M += r.M + nd.x * r.Rz - nd.z * r.Rx; });
+  model.nodes.forEach(nd => { const L = nd.loads; Fx += +L.Fx || 0; Fz += +L.Fz || 0; M += (+L.M || 0) + nd.x * (+L.Fz || 0) - nd.z * (+L.Fx || 0); });
+  model.members.forEach(m => { const g = res.sys.geoms[m.id], R = KGV.loadResultants(res.sys.mloads[m.id]); const gx = R.Fx * g.c - R.Fz * g.s, gz = R.Fx * g.s + R.Fz * g.c; Fx += gx; Fz += gz; M += R.M + g.A.x * gz - g.A.z * gx; });
+  const tol = 1e-6 * Math.max(1, ...res.reactions.map(r => Math.abs(r.Rx) + Math.abs(r.Rz) + Math.abs(r.M)));
+  h += `<h3>Kontrollen</h3><div class="box ${Math.abs(Fx) + Math.abs(Fz) + Math.abs(M) < tol * 10 ? 'okb' : 'errb'}"><b>Gleichgewicht am Gesamtsystem:</b> ΣF<sub>x</sub> = ${fmt(Fx)}, ΣF<sub>z</sub> = ${fmt(Fz)}, ΣM<sub>(0)</sub> = ${fmt(M)} ✓</div>
+  <div class="box okb"><b>Verformungskontrolle:</b> An den gelösten Stellen muss im Endzustand gelten δ<sub>i</sub> = ${settings.mode === 'EI' ? 'EI<sub>c</sub>·' : ''}Σ∫ M<sub>i</sub>·M/EI dx${model.members.some(m => m.loads.some(l => l.type === 'T')) ? ' + Temperaturanteil' : ''} = 0:<br>${res.check.map((v, k) => `δ<sub>${k + 1}</sub> = ${fmt(Math.abs(v * fac) < 1e-9 * Math.max(1, Math.abs(res.d0[k] * fac)) ? 0 : v * fac)}`).join(', ')} ✓</div>
+  <p class="kv">Tipp: Wählen Sie in Schritt 3 ein anderes Grundsystem – das Endergebnis bleibt gleich, nur die Zwischenwerte ändern sich.</p>`;
+  h += navBtns(6, 0);
+  return h;
+}
+
+/* ---------- Popup für Lagerkomponenten ---------- */
+function showPop(X, Y, html) { const p = $('pop'); p.innerHTML = `<div style="zoom:${uiScale}">${html}</div>`; p.style.display = 'block'; const W = $('cwrap').clientWidth; p.style.left = Math.min(W - 200, X + 12) + 'px'; p.style.top = (Y + 12) + 'px'; }
+function hidePop() { $('pop').style.display = 'none'; }
+function nodeScreen(n) { return toS(n.x, n.z); }
+function angPopup(n) {
+  const [X, Y] = nodeScreen(n); const a = n.support.angle || 0;
+  showPop(X + 18, Y - 10, `<div class="ttl">${SUPNAME[n.support.type].split(' (')[0]} · Knoten ${n.id}</div>
+  <div class="row" style="margin:2px 0 6px"><label style="font-size:12px">Lagerdrehwinkel α [°]&nbsp;<input id="angIn" type="number" step="5" value="${a}" style="width:78px;font:inherit;padding:3px 5px;border:1px solid #d9dde5;border-radius:6px"></label></div>
+  <div class="bts">${ib('reset', '<b>α = 0°</b>Standardlage (Lager unter dem Knoten)', 'angset:' + n.id + ':0', { sm: true })}${ib('undo', '<b>−90°</b>gegen den Uhrzeigersinn drehen', 'angrot:' + n.id + ':-90', { sm: true })}${ib('redo', '<b>+90°</b>im Uhrzeigersinn drehen', 'angrot:' + n.id + ':90', { sm: true })}${ib('delSup', '<b>Lager entfernen</b>', 'delsup:' + n.id, { sm: true, cls: 'danger' })}${ib('x', '<b>Schließen</b>', 'hidepop', { sm: true })}</div>
+  <div class="kv" style="max-width:230px;margin-top:4px">Positiv im Uhrzeigersinn. Der Dialog bleibt offen, solange das Lagerwerkzeug aktiv ist.</div>`);
+  const ai = $('angIn');
+  ai.addEventListener('input', () => { const v = parseFloat(String(ai.value).replace(',', '.')); if (isFinite(v) && n.support) { n.support.angle = v; draw(); } });
+  ai.addEventListener('change', () => { if (n.support) invalidate(); });
+  ai.addEventListener('keydown', e => { if (e.key === 'Enter') { ai.blur(); } e.stopPropagation(); });
+}
+function memEditPopup(m, X, Y) {
+  const A = nodeById(m.n1), B = nodeById(m.n2), L = Math.hypot(B.x - A.x, B.z - A.z);
+  const hd = c => `<th data-tip="<b>${GELNAME[c]}</b>${c} = 0 am gewählten Stabende"><span style="display:inline-block;width:22px;height:22px">${icon('hinge' + c)}</span><br>${c}</th>`;
+  const row = e => `<tr><td class="l">${e === 's' ? 'Anfang (Kn. ' + m.n1 + ')' : 'Ende (Kn. ' + m.n2 + ')'}</td>${['N', 'V', 'M'].map(c => `<td style="text-align:center"><input type="checkbox" data-rel="${e}${c}"${m.rel[e][c] ? ' checked' : ''}></td>`).join('')}</tr>`;
+  showPop(X, Y, `<div class="ttl">Stab ${m.id} ändern · ${m.n1} → ${m.n2}, L = ${fmt(L)} m</div>
+  <table class="t" style="width:auto;margin:2px 0 6px"><tr><th class="l">Gelenk am</th>${['N', 'V', 'M'].map(hd).join('')}</tr>${row('s')}${row('e')}</table>
+  <div class="row" style="margin:4px 0"><label style="font-size:12px">EI / EI<sub>c</sub>&nbsp;<input id="eikIn" type="number" step="0.1" min="0.01" value="${+m.EIk}" style="width:70px;font:inherit;padding:3px 5px;border:1px solid #d9dde5;border-radius:6px"></label></div>
+  <div class="bts">${ib('flip', '<b>Stabrichtung umkehren</b>Anfang und Ende tauschen (gestrichelte Faser wechselt die Seite)', 'flipp:' + m.id, { sm: true })}${ib('delMem', '<b>Stab löschen</b>', 'delmemp:' + m.id, { sm: true, cls: 'danger' })}${ib('x', '<b>Schließen</b>', 'hidepop', { sm: true })}</div>
+  <div class="kv" style="max-width:250px;margin-top:4px">Änderungen wirken sofort. Der Dialog bleibt offen, solange „Stab ändern“ aktiv ist.</div>`);
+  $('pop').querySelectorAll('[data-rel]').forEach(cb => cb.addEventListener('change', () => { const e = cb.dataset.rel[0], c = cb.dataset.rel[1]; m.rel[e][c] = cb.checked ? 1 : 0; if (cb.checked) xs = xs.filter(x => !(x.kind === 'end' && x.mid === m.id && x.end === e && x.comp === c)); invalidate(); }));
+  const ei = $('eikIn'); ei.addEventListener('change', () => { const v = parseFloat(String(ei.value).replace(',', '.')); if (isFinite(v) && v > 0) { m.EIk = v; invalidate(); } }); ei.addEventListener('keydown', e => { if (e.key === 'Enter') ei.blur(); e.stopPropagation(); });
+}
+function nodeEditPopup(n) {
+  const [X, Y] = toS(n.x, n.z); const g = settings.grid;
+  showPop(X + 14, Y - 10, `<div class="ttl">Knoten ${n.id} ändern</div>
+  <div class="row" style="margin:2px 0 6px;gap:10px"><label style="font-size:12px">x [m]&nbsp;<input id="nxIn" type="number" step="${g}" value="${n.x}" style="width:80px;font:inherit;padding:3px 5px;border:1px solid #d9dde5;border-radius:6px"></label><label style="font-size:12px">z [m]&nbsp;<input id="nzIn" type="number" step="${g}" value="${n.z}" style="width:80px;font:inherit;padding:3px 5px;border:1px solid #d9dde5;border-radius:6px"></label></div>
+  <div class="bts">${ib('delNode', '<b>Knoten löschen</b>inkl. angeschlossener Stäbe', 'delnodep:' + n.id, { sm: true, cls: 'danger' })}${ib('x', '<b>Schließen</b>', 'hidepop', { sm: true })}</div>
+  <div class="kv" style="max-width:240px;margin-top:4px">Pfeiltasten ändern um das Rastermaß (${fmt(g)} m), freie Werte sind möglich. z zeigt nach unten.</div>`);
+  const ap = () => { const x = parseFloat(String($('nxIn').value).replace(',', '.')), z = parseFloat(String($('nzIn').value).replace(',', '.')); if (!isFinite(x) || !isFinite(z)) return;
+    if (model.nodes.some(o => o !== n && Math.abs(o.x - x) < 1e-9 && Math.abs(o.z - z) < 1e-9)) { flash('An dieser Stelle liegt bereits ein Knoten.'); $('nxIn').value = n.x; $('nzIn').value = n.z; return; }
+    n.x = +x.toFixed(6); n.z = +z.toFixed(6); invalidate(); const [X2, Y2] = toS(n.x, n.z); const p = $('pop'); p.style.left = Math.min($('cwrap').clientWidth - 200, X2 + 26) + 'px'; p.style.top = (Y2 + 2) + 'px'; };
+  ['nxIn', 'nzIn'].forEach(id => { const el = $(id); el.addEventListener('change', ap); el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); e.stopPropagation(); }); });
+}
+function memLoadHit(X, Y) { // Klick auf Lastbild neben dem Stab
+  let best = null, bd = 44 * (touchMode ? 1.5 : 1);
+  model.members.forEach(m => { if (!m.loads.length) return; const g = mGeoS(m); const t = Math.max(0, Math.min(1, ((X - g.a[0]) * (g.b[0] - g.a[0]) + (Y - g.a[1]) * (g.b[1] - g.a[1])) / (g.Lpx * g.Lpx))); const d = Math.hypot(g.a[0] + t * (g.b[0] - g.a[0]) - X, g.a[1] + t * (g.b[1] - g.a[1]) - Y); if (d < bd) { bd = d; best = m; } });
+  return best;
+}
+function nodeLoadHit(X, Y) { let best = null, bd = 58; model.nodes.forEach(n => { const L = n.loads; if (!(+L.Fx || +L.Fz || +L.M)) return; const [a, b] = toS(n.x, n.z); const d = Math.hypot(a - X, b - Y); if (d < bd) { bd = d; best = n; } }); return best; }
+function supHit(X, Y) { let best = null, bd = 30 * (touchMode ? 1.5 : 1); model.nodes.forEach(n => { if (!n.support) return; const [a, b] = toS(n.x, n.z); const al = (n.support.angle || 0) * Math.PI / 180; const c = [a - Math.sin(al) * 12, b + Math.cos(al) * 12]; const d = Math.hypot(c[0] - X, c[1] - Y); if (d < bd) { bd = d; best = n; } }); return best; }
+function trashAt(X, Y, n, hm) {
+  if (!n) n = supHit(X, Y) || (hm ? null : nodeLoadHit(X, Y));
+  if (n) {
+    const hasL = +n.loads.Fx || +n.loads.Fz || +n.loads.M;
+    if (!n.support && !hasL) { deleteNode(n); sel = null; invalidate(); return; }
+    showPop(X, Y, `<div class="ttl">Knoten ${n.id}: was soll gelöscht werden?</div><div class="bts">${n.support ? ib('delSup', `<b>Lager entfernen</b>${SUPNAME[n.support.type]}`, 'delsup:' + n.id) : ''}${hasL ? ib('delLoad', '<b>Knotenlasten löschen</b>F<sub>x</sub>, F<sub>z</sub> und M', 'delnload:' + n.id) : ''}${ib('delNode', '<b>Knoten löschen</b>inkl. aller angeschlossenen Stäbe', 'delnodep:' + n.id, { cls: 'danger' })}${ib('x', '<b>Abbrechen</b>', 'hidepop')}</div>`);
+    return;
+  }
+  const m = hm ? hm.m : memLoadHit(X, Y);
+  if (!m) return;
+  if (!m.loads.length) { deleteMember(m); sel = null; invalidate(); return; }
+  const nm = { q: 'qload', P: 'pload', T: 'temp' }, tt = { q: 'Trapezlast', P: 'Einzellast', T: 'Temperaturlast' };
+  showPop(X, Y, `<div class="ttl">Stab ${m.id}: was soll gelöscht werden?</div><div class="bts">${m.loads.map((l, i) => `<button class="ib" data-act="delloadp:${m.id}:${i}" data-tip="<b>${tt[l.type]} löschen</b>${esc(l.type === 'q' ? `q = ${fmt(+l.qa)} … ${fmt(+l.qb)} kN/m` : l.type === 'P' ? `P = ${fmt(+l.P)} kN bei x = ${fmt(+l.a)} m` : `T<sub>N</sub> = ${fmt(+l.TN || 0)} K, ΔT = ${fmt(+l.dT || 0)} K`)}" style="position:relative">${icon(nm[l.type])}<span style="position:absolute;right:1px;bottom:0;font-size:12px;font-weight:700;color:#b3261e">×</span></button>`).join('')}${m.loads.length > 1 ? ib('delLoad', '<b>Alle Stablasten löschen</b>', 'delmloads:' + m.id) : ''}${ib('delMem', '<b>Stab löschen</b>mitsamt seinen Lasten', 'delmemp:' + m.id, { cls: 'danger' })}${ib('x', '<b>Abbrechen</b>', 'hidepop')}</div>`);
+}
+function supPopup(n, X, Y) {
+  const a = n.support.angle || 0; const comps = KGV.supComps(n.support.type).filter(c => !xs.some(x => x.kind === 'sup' && x.nid === n.id && x.comp === c));
+  if (!comps.length) { flash('Alle Reaktionen dieses Lagers sind bereits gelöst.'); return; }
+  const lab = c => c === 2 ? ['Einspannmoment', '<path d="M7 7a7 7 0 1 1-1 9"/><path d="M7 7v4.5h4.5"/>'] : Math.abs(a) < 1e-9 ? (c === 0 ? ['Horizontalkraft', '<path d="M3 12h16M15 8l4 4-4 4"/>'] : ['Vertikalkraft', '<path d="M12 3v16M8 15l4 4 4-4"/>']) : [`Richtung ${c + 1}`, c === 0 ? '<path d="M3 12h16M15 8l4 4-4 4"/>' : '<path d="M12 3v16M8 15l4 4 4-4"/>'];
+  showPop(X, Y, `<div class="ttl">Lager ${n.id}: welche Reaktion wird X<sub>${xs.length + 1}</sub>?</div><div class="bts">${comps.map(c => { const [t, p] = lab(c); return `<button class="ib" data-act="addxs:${n.id}:${c}" data-tip="<b>${t}</b>als Unbekannte X einführen"${Math.abs(a) > 1e-9 && c < 2 ? ` style="transform:rotate(${a}deg)"` : ''}><svg viewBox="0 0 24 24" fill="none" stroke="#c2185b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg></button>`; }).join('')}${ib('x', '<b>Abbrechen</b>', 'hidepop')}</div>`);
+}
+let flashT = null;
+function flash(msg, info) { $('hint').textContent = (info ? 'ℹ ' : '⚠ ') + msg; $('hint').style.color = info ? '#1f5fbf' : '#b3261e'; clearTimeout(flashT); flashT = setTimeout(() => { $('hint').style.color = ''; updHint(); }, 3500); }
+
+/* ---------- Aktionen ---------- */
+function doAct(a, ev) {
+  const [k, p1, p2] = a.split(':');
+  switch (k) {
+    case 'tool': setTool(p1); return;
+    case 'step': goStep(+p1); return;
+    case 'zin': zoom(1.25); return; case 'zout': zoom(0.8); return; case 'fit': fitView(); draw(); return;
+    case 'dimt': disp.dim = !disp.dim; renderTools(); draw(); return;
+    case 'lbl': disp.lbl = !disp.lbl; renderTools(); draw(); return;
+    case 'disp': { const dp = disp[step]; if (p1 === 'def') dp.def = !dp.def; else if (p1 === 'R') dp.R = !dp.R; else { if (dp.def) { dp.def = false; dp[p1] = true; } else dp[p1] = !dp[p1]; } renderTools(); renderPanel(); draw(); return; }
+    case 'fontUp': case 'fontDown': uiScale = Math.max(0.7, Math.min(1.8, +(uiScale + (k === 'fontUp' ? 0.1 : -0.1)).toFixed(2))); try { localStorage.setItem('kgv_fs', uiScale); } catch (er) { } applyScale(); render(); flash(`Schriftgröße ${Math.round(uiScale * 100)} %`, true); return;
+    case 'undo': undo(); return;
+    case 'redo': redo(); return;
+    case 'delsup': { const n = nodeById(+p1); n.support = null; xs = xs.filter(x => !(x.kind === 'sup' && x.nid === n.id)); hidePop(); invalidate(); return; }
+    case 'delnload': { const n = nodeById(+p1); n.loads = { Fx: 0, Fz: 0, M: 0 }; hidePop(); invalidate(); return; }
+    case 'delmloads': memById(+p1).loads = []; hidePop(); invalidate(); return;
+    case 'delloadp': memById(+p1).loads.splice(+p2, 1); hidePop(); invalidate(); return;
+    case 'delnodep': hidePop(); deleteNode(nodeById(+p1)); sel = null; invalidate(); return;
+    case 'delmemp': hidePop(); deleteMember(memById(+p1)); sel = null; invalidate(); return;
+    case 'angset': { const n = nodeById(+p1); if (n && n.support) { n.support.angle = +p2; const ai = $('angIn'); if (ai) ai.value = p2; invalidate(); } return; }
+    case 'angrot': { const n = nodeById(+p1); if (n && n.support) { let a = (n.support.angle || 0) + (+p2); while (a > 180) a -= 360; while (a <= -180) a += 360; n.support.angle = a; const ai = $('angIn'); if (ai) ai.value = a; invalidate(); } return; }
+    case 'clearAll': if (!model.nodes.length || window.confirm('Wirklich das gesamte System löschen?')) { model = blankModel(); xs = []; sel = null; drawStart = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; invalidate(); } return;
+    case 'new': if (confirmAction('Aktuelles System verwerfen?')) { fileHandle = null; fileName = 'system.json'; model = blankModel(); xs = []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; fitView(); invalidate(); } return;
+    case 'open': openFile(); return;
+    case 'save': saveFile(false); return;
+    case 'saveAs': saveFile(true); return;
+    case 'report': printReport(); return;
+    case 'repall': document.querySelectorAll('[data-rep]').forEach(c => c.checked = true); return;
+    case 'repnone': document.querySelectorAll('[data-rep]').forEach(c => c.checked = false); return;
+    case 'repgo': { const o = repCollect(); if (!Object.values(o).some(Boolean)) { alert('Bitte mindestens einen Inhalt auswählen.'); return; } doPrint(o); return; }
+    case 'touch': touchMode = !touchMode; try { localStorage.setItem('kgv_touch', touchMode ? '1' : '0'); } catch (er) { } tPend = null; pinch = null; touches.clear(); render(); flash(touchMode ? 'Fingereingabe eingeschaltet: Fadenkreuz über dem Finger positionieren und loslassen. Zwei Finger: Zoom/Verschieben.' : 'Fingereingabe ausgeschaltet.', true); return;
+    case 'examples': showExamples(); return;
+    case 'ex': loadExample(+p1); return;
+    case 'help': showHelp(); return;
+    case 'closemodal': closeModal(); return;
+    case 'unsel': sel = null; render(); return;
+    case 'selm': ev && ev.preventDefault(); sel = { kind: 'member', id: +p1 }; render(); return;
+    case 'delnode': deleteNode(nodeById(+p1)); sel = null; invalidate(); return;
+    case 'delmem': deleteMember(memById(+p1)); sel = null; invalidate(); return;
+    case 'flipp': { doAct('flip:' + p1); const m = memById(+p1); if (m) { const g = mGeoS(m); const P = ptS(g, g.Lw / 2); memEditPopup(m, P[0], P[1]); } return; }
+    case 'flip': { const m = memById(+p1); const t = m.n1; m.n1 = m.n2; m.n2 = t; const r = m.rel.s; m.rel.s = m.rel.e; m.rel.e = r; const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z);
+      m.loads.forEach(l => { if (l.type === 'P') { l.a = +(L - l.a).toFixed(6); if (l.dir === 'lz' || l.dir === 'lx') l.P = -l.P; } else if (l.type === 'q') { const a = +l.a || 0, b = l.b === '' ? L : +l.b; l.a = +(L - b).toFixed(6); l.b = a === 0 ? '' : +(L - a).toFixed(6); const q = l.qa; l.qa = l.qb; l.qb = q; if (l.dir === 'lz' || l.dir === 'lx') { l.qa = -l.qa; l.qb = -l.qb; } } else if (l.type === 'T') l.dT = -l.dT; });
+      xs = xs.filter(x => !(x.kind === 'end' && x.mid === m.id)); invalidate(); return; }
+    case 'addq': memById(+p1).loads.push({ type: 'q', dir: 'gz', qa: 10, qb: 10, a: 0, b: '' }); invalidate(); return;
+    case 'addp': { const m = memById(+p1); const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z); m.loads.push({ type: 'P', dir: 'gz', P: 20, a: +(L / 2).toFixed(3) }); invalidate(); return; }
+    case 'addt': memById(+p1).loads.push({ type: 'T', TN: 0, dT: 20 }); invalidate(); return;
+    case 'delload': memById(+p1).loads.splice(+p2, 1); invalidate(); return;
+    case 'cntcheck': cnt.checked = true; render(); return;
+    case 'cntshow': cnt.show = !cnt.show; render(); return;
+    case 'delx': xs.splice(+p1, 1); invalidate(true); return;
+    case 'resetX': xs = []; invalidate(true); return;
+    case 'suggest': if (xs.length && !confirmAction('Ihre Auswahl durch einen Vorschlag ersetzen?')) return; xs = KGV.suggest(an.sys); invalidate(true); return;
+    case 'addxs': hidePop(); xs.push({ kind: 'sup', nid: +p1, comp: +p2 }); invalidate(true); return;
+    case 'hidepop': hidePop(); return;
+    case 'curx': curX = +p1; render(); return;
+  }
+}
+function confirmAction(t) { return !model.members.length || window.confirm(t); }
+function goStep(s) { if (!stepAllowed(s)) return; step = s; sel = null; drawStart = null; hidePop(); tool = s === 1 ? 'select' : s === 3 ? 'xM' : 'pan'; if (s === 5 && curX > xs.length) curX = 1; render(); }
+let lastWide = false;
+function applyScale() { ['panel', 'tip', 'modalin'].forEach(id => { const e = $(id); if (e) e.style.zoom = uiScale; }); const st = $('status'); if (st) st.style.fontSize = (12 * uiScale) + 'px'; const pj = $('projIn'); if (pj) pj.style.fontSize = (12.5 * uiScale) + 'px'; }
+function render() { document.body.classList.toggle('touch', touchMode); const pj = $('projIn'); if (pj && document.activeElement !== pj) pj.value = model.project || ''; renderSteps(); renderTools(); renderPanel(); updHint(); const w = document.body.classList.contains('wide'); if (w !== lastWide) { lastWide = w; fitView(); } draw(); }
+
+/* ---------- Dateien ---------- */
+function fileData() { return JSON.stringify({ app: 'KGV', version: 1, model, settings, xs }, null, 1); }
+function download(name, data) { const blob = new Blob([data], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+async function openFile() {
+  if (window.showOpenFilePicker) {
+    try { const [h] = await window.showOpenFilePicker({ types: [{ description: 'Kraftgrößenverfahren-System', accept: { 'application/json': ['.json'] } }] }); const f = await h.getFile(); const d = JSON.parse(await f.text()); if (!d.model) throw new Error('x'); fileHandle = h; fileName = h.name; model = d.model; settings = Object.assign(defSettings(), d.settings || {}); xs = d.xs || []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; fitView(); invalidate(); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; if (e && e.message === 'x') { alert('Datei konnte nicht gelesen werden.'); return; } }
+  }
+  $('fileIn').click();
+}
+async function writeHandle(h) { const w = await h.createWritable(); await w.write(fileData()); await w.close(); }
+function suggestName() { if (fileName === 'system.json' && model.project) { const b = model.project.split('\n')[0].replace(/^Beispiel:\s*/, '').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 60); if (b) return b + '.json'; } return fileName; }
+async function saveFile(asNew) {
+  if (fileName === 'system.json') fileName = suggestName();
+  if (!asNew && fileHandle) { try { await writeHandle(fileHandle); flash(`Gespeichert in „${fileName}“.`, true); return; } catch (e) { fileHandle = null; } }
+  if (asNew || !fileHandle) {
+    if (window.showSaveFilePicker) {
+      try { const h = await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'Kraftgrößenverfahren-System', accept: { 'application/json': ['.json'] } }] }); await writeHandle(h); fileHandle = h; fileName = h.name; renderSteps(); flash(`Gespeichert als „${fileName}“.`, true); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    if (asNew) { const n = window.prompt('Dateiname:', fileName); if (!n) return; fileName = /\.json$/i.test(n.trim()) ? n.trim() : n.trim() + '.json'; }
+  }
+  download(fileName, fileData()); flash(`„${fileName}“ wird heruntergeladen.`, true);
+}
+$('fileIn').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return; fileName = f.name; fileHandle = null; const rd = new FileReader();
+  rd.onload = () => { try { const d = JSON.parse(rd.result); if (!d.model) throw 0; model = d.model; settings = Object.assign(defSettings(), d.settings || {}); xs = d.xs || []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; fitView(); invalidate(); } catch (er) { alert('Datei konnte nicht gelesen werden.'); } };
+  rd.readAsText(f); e.target.value = '';
+});
+
+/* ---------- Modal ---------- */
+function openModal(h) { $('modalin').innerHTML = `<div class="close">${ib('x', '<b>Schließen</b>', 'closemodal', { sm: true })}</div>` + h; $('modal').style.display = 'flex'; }
+function closeModal() { $('modal').style.display = 'none'; }
+$('modal').addEventListener('click', e => { if (e.target === $('modal')) closeModal(); });
+function showExamples() {
+  openModal(`<h2>Beispiele</h2><p>Das aktuelle System wird ersetzt.</p>${EXAMPLES.map((e, i) => `<div class="row"><button class="ib" data-act="ex:${i}" data-tip="<b>Laden</b>${esc(e.name)}">${icon('book')}</button><span>${e.name}</span></div>`).join('')}`);
+}
+function showHelp() {
+  const L = (ic, t) => `<div>${icon(ic)}</div><div>${t}</div>`;
+  openModal(`<h2>Hilfe – Kraftgrößenverfahren</h2><p class="kv">${APP_CREDIT}</p><p><a href="Handbuch_Kraftgroessenverfahren.pdf" target="_blank" rel="noopener" style="display:inline-flex;gap:6px;align-items:center;font-weight:600">${icon('book').replace('<svg', '<svg style="width:18px;height:18px"')} Handbuch mit Beispiel (PDF) öffnen</a></p>
+  <h3>Lernweg</h3><ol style="line-height:1.5"><li><b>System</b> im Raster eingeben (Stäbe, Lager, Gelenke, Steifigkeiten, Lasten).</li><li>Grad der statischen Unbestimmtheit <b>selbst abzählen</b> (n<sub>s</sub> = r + v − 3p) und kontrollieren.</li><li><b>Grundsystem</b> wählen: genau n<sub>s</sub> Bindungen lösen → Unbekannte X<sub>i</sub>. Kinematiken werden angezeigt.</li><li><b>0-System</b>: M<sub>0</sub> und unzulässige Verformungen δ<sub>i0</sub>.</li><li><b>X<sub>i</sub>-Systeme</b>: M<sub>i</sub> und δ<sub>ik</sub>.</li><li><b>Flexibilitätsmatrix</b> und Verträglichkeit δ·X + δ<sub>0</sub> = 0 lösen.</li><li><b>Endzustand</b>: M = M<sub>0</sub> + ΣX<sub>i</sub>M<sub>i</sub>, Lagerkräfte, Kontrollen.</li></ol>
+  <h3>Koordinaten und Vorzeichen</h3><p>Ursprung oben links, <b>x nach rechts, z nach unten</b>. Kräfte positiv in Achsrichtung, Momente und Drehwinkel <b>positiv im Uhrzeigersinn</b>. Jeder Stab hat ein lokales x (Anfang a → Ende e) und eine <b>gestrichelte Faser</b> auf der rechten Seite in Stabrichtung (lokales z). M &gt; 0 erzeugt Zug an der gestrichelten Faser; Momentenlinien werden auf der Zugseite angetragen. N &gt; 0 ist Zug. ΔT = T<sub>u</sub> − T<sub>o</sub>, wobei T<sub>u</sub> an der gestrichelten Faser wirkt.</p>
+  <h3>Symbole</h3><div class="legend">${L('member', 'Stab zeichnen (Kette; Esc oder rechte Maustaste beendet)')}${L('fix', 'Einspannung – 3 Lagerreaktionen')}${L('pin', 'Festes Gelenklager – 2 Lagerreaktionen')}${L('roller', 'Verschiebliches Lager – 1 Lagerreaktion')}${L('editMem', 'Stab ändern: Gelenke am Anfang/Ende (N, V, M) per Checkbox, EI-Faktor, Stabrichtung')}${L('editNode', 'Knoten ändern: Koordinaten x, z eingeben')}${L('hingeM', 'Momentengelenk: M = 0')}${L('hingeV', 'Querkraftgelenk: V = 0')}${L('hingeN', 'Normalkraftgelenk: N = 0')}${L('nodeLoad', 'Knotenlast F<sub>x</sub>, F<sub>z</sub>, M')}${L('qload', 'Trapezlast (Teilbereich möglich)')}${L('pload', 'Einzellast im Stab')}${L('temp', 'Temperatur T<sub>N</sub> und ΔT')}${L('undo', 'Rückgängig (Strg+Z)')}${L('redo', 'Wiederherstellen (Strg+Y)')}${L('dim', 'Maßkette ein/aus')}${L('trashAll', 'Alles löschen')}${L('xsup', 'Grundsystem: Lagerreaktion als X lösen')}${L('xM', 'Grundsystem: Momentengelenk einfügen')}${L('dDef', 'Verformungsfigur (überhöht)')}</div>
+  <h3>Hinweise</h3><ul style="line-height:1.5"><li>Rechnung: Gleichgewicht aller Stäbe und Knoten (Matrixform), Integrale ∫ M̄·M/EI dx exakt numerisch. Schubverformungen werden vernachlässigt, Normalkraftverformungen optional.</li><li>Ein Knoten, der auf einem Stab liegt, teilt diesen automatisch.</li><li>Das System wird im Browser gespeichert; mit ${icon('save').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-3px"')} als Datei sichern.</li></ul>`);
+}
+
+/* ---------- Tooltips ---------- */
+const tipEl = $('tip');
+document.addEventListener('mouseover', e => { const t = e.target.closest('[data-tip]'); if (!t) { tipEl.style.display = 'none'; return; } const s = t.getAttribute('data-tip'); tipEl.innerHTML = s.startsWith('<b>') ? s : s; tipEl.style.display = 'block'; });
+document.addEventListener('mousemove', e => { if (tipEl.style.display === 'block') { const w = tipEl.offsetWidth, h = tipEl.offsetHeight; let x = e.clientX + 14, y = e.clientY + 16; if (x + w > innerWidth - 6) x = e.clientX - w - 10; if (y + h > innerHeight - 6) y = e.clientY - h - 10; tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px'; } });
+document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && !t.disabled) { tipEl.style.display = 'none'; doAct(t.dataset.act, e); } const s = e.target.closest('[data-step]'); if (s && !s.disabled) goStep(+s.dataset.step); });
+
+/* ---------- Zeichenfläche: Maus ---------- */
+function evXY(e) { const r = SVG.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+SVG.addEventListener('contextmenu', e => e.preventDefault());
+SVG.addEventListener('wheel', e => { e.preventDefault(); const [X, Y] = evXY(e); zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12, X, Y); }, { passive: false });
+function clickAt(X, Y, e) {
+  const [wx, wz] = toW(X, Y); const sx = snap(wx), sz = snap(wz);
+  if (step === 1) {
+    const n = hitNode(X, Y), hm = n ? null : hitMember(X, Y);
+    switch (tool) {
+      case 'select':
+        if (n) { sel = { kind: 'node', id: n.id }; if (e) { dragNode = { n, x0: n.x, z0: n.z }; dragMoved = false; SVG.setPointerCapture(e.pointerId); } }
+        else if (hm) sel = { kind: 'member', id: hm.m.id }; else sel = null;
+        renderPanel(); draw(); return;
+      case 'member': {
+        const p = n ? [n.x, n.z] : [sx, sz];
+        if (!drawStart) drawStart = p; else { const m = addMember(drawStart[0], drawStart[1], p[0], p[1]); drawStart = p; if (m) invalidate(); }
+        updHint(); draw(); return; }
+      case 'fix': case 'pin': case 'roller': {
+        if (!n) { flash('Bitte einen vorhandenen Knoten anklicken.'); return; }
+        if (!(n.support && n.support.type === tool)) n.support = { type: tool, angle: 0 };
+        sel = { kind: 'node', id: n.id }; invalidate(); angPopup(n); return; }
+      case 'hingeM': case 'hingeV': case 'hingeN': {
+        const h2 = hitMember(X, Y, 10); if (!h2) { flash('Bitte nahe am Stabende auf einen Stab klicken.'); return; }
+        const end = h2.t < 0.5 ? 's' : 'e'; const c = tool.slice(-1); h2.m.rel[end][c] = h2.m.rel[end][c] ? 0 : 1; sel = { kind: 'member', id: h2.m.id }; invalidate(); return; }
+      case 'nodeLoad': if (!n) { flash('Bitte einen Knoten anklicken.'); return; } if (!+n.loads.Fx && !+n.loads.Fz && !+n.loads.M) n.loads.Fz = 10; sel = { kind: 'node', id: n.id }; invalidate(); return;
+      case 'qload': case 'pload': case 'temp': {
+        const h2 = hitMember(X, Y, 10); if (!h2) { flash('Bitte auf einen Stab klicken.'); return; }
+        doAct((tool === 'qload' ? 'addq:' : tool === 'pload' ? 'addp:' : 'addt:') + h2.m.id); sel = { kind: 'member', id: h2.m.id }; render(); return; }
+      case 'trash': trashAt(X, Y, n, hm); return;
+      case 'editNode': if (!n) { hidePop(); flash('Bitte einen Knoten anklicken.'); return; } sel = { kind: 'node', id: n.id }; renderPanel(); draw(); nodeEditPopup(n); return;
+      case 'editMem': { const h2 = hitMember(X, Y, 10); if (!h2) { hidePop(); flash('Bitte auf einen Stab klicken.'); return; } sel = { kind: 'member', id: h2.m.id }; renderPanel(); draw(); memEditPopup(h2.m, X, Y); return; }
+    }
+  } else if (step === 3) {
+    if (tool === 'xsup') { const n = hitNode(X, Y, 16); if (!n || !n.support) { flash('Bitte ein Lager anklicken.'); return; } supPopup(n, X, Y); return; }
+    if (tool === 'xM' || tool === 'xV' || tool === 'xN') {
+      const h2 = hitMember(X, Y, 10); if (!h2) { flash('Bitte nahe am Stabende auf einen Stab klicken.'); return; }
+      const end = h2.t < 0.5 ? 's' : 'e'; const c = tool.slice(-1); const m = h2.m;
+      if (m.rel[end][c]) { flash(`An diesem Stabende ist bereits ein ${GELNAME[c]} vorhanden – dort ist ${c} = 0 bekannt.`); return; }
+      const i = xs.findIndex(x => x.kind === 'end' && x.mid === m.id && x.end === end && x.comp === c);
+      if (i >= 0) xs.splice(i, 1); else xs.push({ kind: 'end', mid: m.id, end, comp: c });
+      invalidate(true); return;
+    }
+  }
+}
+function updHover(X, Y) {
+  let hv = null;
+  if (step === 1 && ['select', 'trash', 'nodeLoad', 'fix', 'pin', 'roller', 'editNode'].includes(tool)) { const n = hitNode(X, Y); if (n) hv = { kind: 'node', id: n.id }; else if (tool === 'select' || tool === 'trash') { const h2 = hitMember(X, Y); if (h2) hv = { kind: 'member', id: h2.m.id }; } }
+  if ((step === 1 && ['hingeM', 'hingeV', 'hingeN', 'qload', 'pload', 'temp', 'editMem'].includes(tool)) || (step === 3 && ['xM', 'xV', 'xN'].includes(tool))) { const h2 = hitMember(X, Y, 10); if (h2) hv = { kind: 'member', id: h2.m.id }; }
+  if (step === 3 && tool === 'xsup') { const n = hitNode(X, Y, 16); if (n && n.support) hv = { kind: 'node', id: n.id }; }
+  hover = hv; return hv;
+}
+function setCursor(X, Y) { const [wx, wz] = toW(X, Y); mouseW = [snap(wx), snap(wz)]; mouseS = [X, Y]; $('coord').textContent = `x = ${fmt(mouseW[0], 3)} m · z = ${fmt(mouseW[1], 3)} m`; }
+/* Fingereingabe: Zielpunkt liegt TOFF px über dem Finger, ausgelöst beim Loslassen; zwei Finger = Zoom/Verschieben */
+const TOFF = 70; const touches = new Map(); let pinch = null, tPend = null;
+function isTouch(e) { return touchMode && e.pointerType !== 'mouse'; }
+SVG.addEventListener('pointerdown', e => {
+  const [X, Y] = evXY(e); if (!['fix', 'pin', 'roller', 'editMem', 'editNode'].includes(tool) || step !== 1) hidePop();
+  if (isTouch(e)) {
+    e.preventDefault(); try { SVG.setPointerCapture(e.pointerId); } catch (er) { }
+    touches.set(e.pointerId, [X, Y]);
+    if (touches.size >= 2) { tPend = null; panning = null; const [p, q] = [...touches.values()]; const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; pinch = { d: Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, s0: view.s, w0: toW(mx, my) }; mouseW = null; draw(); return; }
+    if (tool === 'pan') { panning = { X, Y, ox: view.ox, oy: view.oy }; return; }
+    tPend = { id: e.pointerId, X, Y }; setCursor(X, Y - TOFF); updHover(X, Y - TOFF); draw(); return;
+  }
+  if (e.button === 1 || e.button === 2 || tool === 'pan') {
+    if (e.button === 2 && step === 1 && tool === 'member' && drawStart) { drawStart = null; updHint(); draw(); return; }
+    panning = { X, Y, ox: view.ox, oy: view.oy }; SVG.setPointerCapture(e.pointerId); return;
+  }
+  clickAt(X, Y, e);
+});
+SVG.addEventListener('pointermove', e => {
+  const [X, Y] = evXY(e);
+  if (isTouch(e)) {
+    if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, [X, Y]);
+    if (pinch && touches.size >= 2) { const [p, q] = [...touches.values()]; const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; view.s = Math.max(6, Math.min(400, pinch.s0 * (Math.hypot(p[0] - q[0], p[1] - q[1]) || 1) / pinch.d)); view.ox = mx - pinch.w0[0] * view.s; view.oy = my - pinch.w0[1] * view.s; draw(); return; }
+    if (panning) { view.ox = panning.ox + X - panning.X; view.oy = panning.oy + Y - panning.Y; draw(); return; }
+    if (tPend && tPend.id === e.pointerId) { tPend.X = X; tPend.Y = Y; setCursor(X, Y - TOFF); updHover(X, Y - TOFF); draw(); }
+    return;
+  }
+  const [wx, wz] = toW(X, Y);
+  if (panning) { view.ox = panning.ox + X - panning.X; view.oy = panning.oy + Y - panning.Y; draw(); return; }
+  setCursor(X, Y);
+  if (dragNode) { const nx = snap(wx), nz = snap(wz); if ((nx !== dragNode.n.x || nz !== dragNode.n.z) && !model.nodes.some(o => o !== dragNode.n && Math.abs(o.x - nx) < 1e-9 && Math.abs(o.z - nz) < 1e-9)) { dragNode.n.x = nx; dragNode.n.z = nz; dragMoved = true; draw(); } return; }
+  const hv = updHover(X, Y);
+  SVG.style.cursor = tool === 'pan' ? 'grab' : hv ? 'pointer' : (step === 1 && tool === 'member') ? 'crosshair' : 'default';
+  if (step === 1 || step === 3) draw();
+});
+function endTouch(e, cancel) {
+  touches.delete(e.pointerId);
+  if (pinch) { if (touches.size < 2) { pinch = null; tPend = null; } return; }
+  if (panning) { panning = null; return; }
+  if (tPend && tPend.id === e.pointerId) { const p = tPend; tPend = null; if (!cancel) clickAt(p.X, p.Y - TOFF, null); if (!(step === 1 && tool === 'member' && drawStart)) mouseW = null; hover = null; draw(); }
+}
+SVG.addEventListener('pointerup', e => {
+  if (isTouch(e)) { endTouch(e, false); return; }
+  if (panning) { panning = null; return; }
+  if (dragNode) { const moved = dragMoved; dragNode = null; if (moved) invalidate(); else draw(); }
+});
+SVG.addEventListener('pointercancel', e => { if (isTouch(e)) endTouch(e, true); panning = null; });
+SVG.addEventListener('pointerleave', e => { if (isTouch(e)) return; mouseW = null; hover = null; if (step === 1 || step === 3) draw(); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
+  if (e.key === 'Escape') { drawStart = null; hidePop(); closeModal(); updHint(); draw(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && step === 1 && sel) { if (sel.kind === 'node') deleteNode(nodeById(sel.id)); else deleteMember(memById(sel.id)); sel = null; invalidate(); }
+});
+window.addEventListener('resize', () => draw());
+
+/* ---------- Start ---------- */
+settings = defSettings(); model = blankModel();
+if (!loadLocal()) { const e = EXAMPLES[2].f(); model = e.model; settings = e.settings; }
+$('projIn').addEventListener('change', () => { model.project = $('projIn').value.trim(); invalidate(true); });
+$('projIn').addEventListener('keydown', e => e.stopPropagation());
+applyScale();
+requestAnimationFrame(() => { fitView(); invalidate(); }); $('ver').textContent = APP_CREDIT;
+
+/* ===================== Ausdruckprotokoll ===================== */
+function snapshot(st, dp, cx, W, H) {
+  W = W || 820; H = H || 440;
+  const save = { step, view: Object.assign({}, view), curX, sel, hover, mouseW, mouseS, drawStart, tPend, d4: Object.assign({}, disp[4]), d5: Object.assign({}, disp[5]), d7: Object.assign({}, disp[7]) };
+  step = st; curX = cx || 1; sel = null; hover = null; mouseW = null; mouseS = null; drawStart = null; tPend = null;
+  if (dp && disp[st]) Object.assign(disp[st], dp);
+  forceSize = [W, H]; printMode = true; let s = '';
+  try { fitView(W < 700 ? 78 : 100); s = drawStr(); }
+  finally { forceSize = null; printMode = false; step = save.step; view = save.view; curX = save.curX; sel = save.sel; hover = save.hover; mouseW = save.mouseW; mouseS = save.mouseS; drawStart = save.drawStart; tPend = save.tPend; Object.assign(disp[4], save.d4); Object.assign(disp[5], save.d5); Object.assign(disp[7], save.d7); }
+  return `<svg class="fig" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
+}
+const ONLY = k => ({ M: k === 'M', N: k === 'N', V: k === 'V', def: k === 'def', R: false });
+function fig(svg, cap) { return `<figure>${svg}<figcaption>${cap}</figcaption></figure>`; }
+
+function reportHtml(o) {
+  const toc = []; if (model.project) document.title = 'Protokoll – ' + model.project.split('\n')[0]; const H2 = (id, t) => { toc.push({ id, t }); return `<h2 id="rp_${id}">${t}</h2>`; };
+  const now = new Date(); const dstr = now.toLocaleDateString('de-DE') + ', ' + now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const fac = dispFac(); const E = settings.mode === 'EI';
+  let h = `<div class="rhead"><div><div class="rt">Kraftgrößenverfahren ebener Stabtragwerke</div><div>Ausdruckprotokoll · ${APP_CREDIT}</div></div><div class="rr">${model.project ? '<b>Projekt: ' + esc(model.project).replace(/\n/g, '<br>') + '</b><br>' : ''}Datei: ${esc(fileName)}<br>${dstr}</div></div>
+  <table class="t rset"><tr><td class="l">Bezugssteifigkeit EI<sub>c</sub></td><td>${fmt(settings.EIc)} kNm²</td><td class="l">Verformungen</td><td>${E ? 'EI-fach (EI<sub>c</sub>·δ)' : 'tatsächliche Werte'}</td><td class="l">N-Verformungen</td><td>${settings.withN ? 'berücksichtigt' : 'vernachlässigt'}</td></tr></table>`;
+  if (!model.members.length) return h + '<p>Kein System vorhanden.</p>';
+  let body = ''; const fin = () => `<div class="rfoot">${APP_CREDIT}</div>` + h + (o.toc && toc.length > 1 ? `<div class="toc"><h2>Inhaltsverzeichnis</h2><ol>${toc.map(t => `<li><a href="#rp_${t.id}">${t.t.replace(/^\d+\s*/, '')}</a></li>`).join('')}</ol></div>` : '') + body + `<p class="rend">${APP_CREDIT}</p>`;
+  // 1 System
+  if (o.sysFig || o.sysTab) body += H2('sys', '1 System');
+  if (o.sysFig) body += fig(snapshot(1), 'Statisches System mit Belastung, Stab- und Knotennummern (gestrichelt: gestrichelte Faser, lokale z-Seite)');
+  if (o.sysTab) {
+  body += `<h3>Knoten und Lager</h3><table class="t"><tr><th>Knoten</th><th>x [m]</th><th>z [m]</th><th class="l">Lager</th><th>α [°]</th><th>F<sub>x</sub> [kN]</th><th>F<sub>z</sub> [kN]</th><th>M [kNm]</th></tr>${model.nodes.map(n => `<tr><td>${n.id}</td><td>${fmt(n.x)}</td><td>${fmt(n.z)}</td><td class="l">${n.support ? SUPNAME[n.support.type] : '–'}</td><td>${n.support ? fmt(n.support.angle || 0) : ''}</td><td>${fmt(+n.loads.Fx || 0)}</td><td>${fmt(+n.loads.Fz || 0)}</td><td>${fmt(+n.loads.M || 0)}</td></tr>`).join('')}</table>`;
+  body += `<h3>Stäbe</h3><table class="t"><tr><th>Stab</th><th>a → e</th><th>L [m]</th><th>EI/EI<sub>c</sub></th><th>EI [kNm²]</th><th>EA [kN]</th><th>h [m]</th><th>α<sub>T</sub> [1/K]</th><th class="l">Gelenke</th></tr>${model.members.map(m => { const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z); const g = ['s', 'e'].map(e => ['N', 'V', 'M'].filter(c => m.rel[e][c]).map(c => `${c}-Gelenk ${e === 's' ? 'Anfang' : 'Ende'}`).join(', ')).filter(Boolean).join(', '); return `<tr><td>${m.id}</td><td>${m.n1} → ${m.n2}</td><td>${fmt(L)}</td><td>${fmt(+m.EIk)}</td><td>${fmt(m.EIk * settings.EIc)}</td><td>${fmt(+m.EA)}</td><td>${fmt(+m.h)}</td><td>${fmt(+m.alphaT)}</td><td class="l">${g || '–'}</td></tr>`; }).join('')}</table>`;
+  const ld = []; model.members.forEach(m => m.loads.forEach(l => {
+    if (l.type === 'q') ld.push(`<tr><td>${m.id}</td><td class="l">Trapezlast, ${DIRQ[l.dir]}</td><td class="l">q<sub>a</sub> = ${fmt(+l.qa)} kN/m, q<sub>e</sub> = ${fmt(+l.qb)} kN/m, von x = ${fmt(+l.a || 0)} m bis ${l.b === '' || l.b == null ? 'L' : fmt(+l.b) + ' m'}</td></tr>`);
+    else if (l.type === 'P') ld.push(`<tr><td>${m.id}</td><td class="l">Einzellast, ${DIRP[l.dir]}</td><td class="l">P = ${fmt(+l.P)} kN bei x = ${fmt(+l.a)} m</td></tr>`);
+    else ld.push(`<tr><td>${m.id}</td><td class="l">Temperatur</td><td class="l">T<sub>N</sub> = ${fmt(+l.TN || 0)} K, ΔT = T<sub>u</sub> − T<sub>o</sub> = ${fmt(+l.dT || 0)} K</td></tr>`);
+  }));
+  if (ld.length) body += `<h3>Stablasten</h3><table class="t"><tr><th>Stab</th><th class="l">Art</th><th class="l">Werte</th></tr>${ld.join('')}</table>`;
+  }
+  // 2 Abzählen
+  const c = an.cnt;
+  let s2 = H2('cnt', '2 Grad der statischen Unbestimmtheit') + `<p class="fm">n<sub>s</sub> = r + v − 3·p = ${c.r} + ${c.v} − 3·${c.p} = <b>${c.ns}</b></p>`;
+  if (cnt.checked && ['r', 'v', 'p', 'ns'].every(k => cnt[k] !== '')) s2 += `<p>Eigene Zählung: r = ${cnt.r}, v = ${cnt.v}, p = ${cnt.p}, n<sub>s</sub> = ${cnt.ns} ${+cnt.ns === an.ns ? '✓' : '✗'}</p>`;
+  s2 += `<div class="cols"><table class="t"><tr><th>Lager (Knoten)</th><th class="l">Art</th><th>r</th></tr>${c.sup.map(s => `<tr><td>${s.id}</td><td class="l">${SUPNAME[s.type]}</td><td>${s.k}</td></tr>`).join('')}<tr><th colspan="2" class="l">Summe</th><th>${c.r}</th></tr></table>
+</div>${countTables(c, true)}
+  <p>Kontrolle über die Gleichgewichtsmatrix: ${an.sys.E} Gleichungen, ${an.sys.U} Unbekannte, Rang ${an.R} → statisch ${an.ns}-fach unbestimmt, kinematisch ${an.kin}-fach. ${an.kin > 0 ? '<b>Das System ist kinematisch.</b>' : ''}</p>`;
+  if (o.cnt) body += s2; else toc.splice(toc.findIndex(t => t.id === 'cnt'), 1);
+  if (!systemOk()) { body += `<p class="note">Das System ist nicht 1- bis 3-fach statisch unbestimmt bzw. kinematisch – der weitere Rechengang entfällt.</p>`; return fin(); }
+  // 3 Grundsystem
+  if (o.gs) body += H2('gs', '3 Statisch bestimmtes Grundsystem');
+  if (!xs.length) { body += `<p class="note">Noch kein Grundsystem gewählt – der weitere Rechengang entfällt.</p>`; return fin(); }
+  if (o.gs) body += fig(snapshot(3), 'Grundsystem mit den statisch Überzähligen X<sub>i</sub>') + `<table class="t"><tr><th>X</th><th class="l">Bedeutung</th><th>Einheit</th></tr>${xs.map((x, k) => `<tr><td>X<sub>${k + 1}</sub></td><td class="l">${xDesc(x)}</td><td>${unitX(k)}</td></tr>`).join('')}</table>`;
+  if (!primaryOk()) { body += `<p class="note">${res.pr.kin > 0 ? 'Das gewählte Grundsystem ist kinematisch.' : 'Das Grundsystem ist noch statisch unbestimmt.'} Der weitere Rechengang entfällt.</p>`; return fin(); }
+  // 4 0-System
+  if (o.s0) body += H2('s0', '4 0-System (Lastzustand, alle X<sub>i</sub> = 0)') + `<div class="cols">${fig(snapshot(4, ONLY('M'), 1, 520, 370), 'M<sub>0</sub>-Linie [kNm]')}${fig(snapshot(4, ONLY('def'), 1, 520, 370), 'Verformungsfigur (überhöht) mit unzulässigen Verformungen δ<sub>i0</sub>')}</div>`;
+  if (o.s0) body += `<table class="t"><tr><th>Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((x, k) => `<tr><td>${dName(k + 1, 0)}</td><td class="l">${gapMeaning(k)}</td><td>${fmt(res.d0[k] * fac)} ${unitD(k, 0)}</td></tr>`).join('')}</table><h3>M<sub>0</sub> [kNm]</h3>${memberTable(res.states[0].st, 'M')}`;
+  // 5 Einheitszustände
+  if (o.si) body += H2('si', '5 Einheitszustände X<sub>i</sub> = 1');
+  if (o.si) xs.forEach((x, i) => {
+    body += `<h3>${i + 1}-System: X<sub>${i + 1}</sub> = 1 (${xDesc(x)})</h3><div class="cols">${fig(snapshot(5, ONLY('M'), i + 1, 520, 370), `M<sub>${i + 1}</sub>-Linie`)}${fig(snapshot(5, ONLY('def'), i + 1, 520, 370), `Verformungsfigur mit δ<sub>k${i + 1}</sub>`)}</div>
+    <table class="t"><tr><th>Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((y, k) => `<tr><td>${dName(k + 1, i + 1)}</td><td class="l">${gapMeaning(k)}</td><td>${fmt(res.D[k][i] * fac)} ${unitD(k, i + 1)}</td></tr>`).join('')}</table>`;
+  });
+  // 6 Flexibilitätsmatrix
+  const Drows = res.D.map(r => r.map(v => fmt(v * fac))), d0 = res.d0.map(v => [fmt(v * fac)]);
+  let s6 = H2('mat', '6 Elastizitätsgleichungen') + `<p class="fm">δ<sub>i0</sub> + Σ<sub>k</sub> δ<sub>ik</sub>·X<sub>k</sub> = 0 &nbsp; mit &nbsp; δ<sub>ik</sub> = Σ∫ M<sub>i</sub>M<sub>k</sub>/EI dx${settings.withN ? ' + Σ∫ N<sub>i</sub>N<sub>k</sub>/EA dx' : ''}</p>
+  <div class="matc"><div class="mat"><span>${E ? 'EI<sub>c</sub>·' : ''}</span>${matHtml(Drows)}<span>·</span>${matHtml(xs.map((x, k) => [`X<sub>${k + 1}</sub>`]))}<span>+ ${E ? 'EI<sub>c</sub>·' : ''}</span>${matHtml(d0)}<span>=</span>${matHtml(xs.map(() => ['0']))}</div></div>`;
+  if (o.matDeriv) s6 += `<h3>Herleitung der δ-Zahlen</h3>`;
+  if (o.matDeriv) for (let i = 1; i <= xs.length; i++) for (let k = i; k <= xs.length; k++) s6 += `<p class="cap">${dName(i, k)} = ${fmt(res.D[i - 1][k - 1] * fac)} ${unitD(i - 1, k)}</p>` + contribTable(res.Dparts[i - 1][k - 1], i, k);
+  if (o.matDeriv) for (let i = 1; i <= xs.length; i++) s6 += `<p class="cap">${dName(i, 0)} = ${fmt(res.d0[i - 1] * fac)} ${unitD(i - 1, 0)}</p>` + contribTable(res.d0parts[i - 1], i, 0);
+  s6 += `<h3>Gleichungssystem</h3>` + xs.map((x, i) => `<div class="eqline">${xs.map((y, k) => `${k ? (res.D[i][k] < 0 ? ' − ' : ' + ') : (res.D[i][k] < 0 ? '−' : '')}${fmt(Math.abs(res.D[i][k] * fac))}·X<sub>${k + 1}</sub>`).join('')} ${res.d0[i] < 0 ? '−' : '+'} ${fmt(Math.abs(res.d0[i] * fac))} = 0</div>`).join('');
+  if (!res.X) { if (!o.mat) toc.pop(); body += (o.mat ? s6 : '') + `<p class="note">Die Flexibilitätsmatrix ist singulär – keine Lösung.</p>`; return fin(); }
+  s6 += `<p class="fm"><b>${xs.map((x, k) => `X<sub>${k + 1}</sub> = ${fmt(res.X[k])} ${unitX(k)}`).join(' &nbsp;·&nbsp; ')}</b></p>`;
+  if (o.mat) body += s6; else toc.splice(toc.findIndex(t => t.id === 'mat'), 1);
+  // 7 Endzustand
+  if (o.res || o.resVN || o.resTab) body += H2('res', '7 Endzustand') + `<p class="fm">M = M<sub>0</sub>${xs.map((x, k) => ` ${res.X[k] < 0 ? '−' : '+'} ${fmt(Math.abs(res.X[k]))}·M<sub>${k + 1}</sub>`).join('')}</p>`;
+  if (o.res) body += fig(snapshot(7, { M: true, N: false, V: false, def: false, R: true }), 'Endgültige Momentenlinie [kNm] und Lagerkräfte');
+  if (o.resVN) body += `<div class="cols">${fig(snapshot(7, ONLY('V'), 1, 520, 370), 'Querkraftlinie V [kN]')}${fig(snapshot(7, ONLY('N'), 1, 520, 370), 'Normalkraftlinie N [kN]')}</div>`;
+  if (o.resTab) body += `<h3>Momente [kNm]</h3>${memberTable(res.final.st, 'M')}<div class="cols"><div><h3>Querkräfte [kN]</h3>${memberTable(res.final.st, 'V')}</div><div><h3>Normalkräfte [kN]</h3>${memberTable(res.final.st, 'N')}</div></div>`;
+  if (o.res || o.resTab) body += `<h3>Lagerkräfte</h3><table class="t"><tr><th>Knoten</th><th class="l">Lager</th><th>R<sub>x</sub> [kN]</th><th>R<sub>z</sub> [kN]</th><th>M [kNm]</th></tr>${res.reactions.map(r => { const nd = nodeById(r.nid); return `<tr><td>${r.nid}</td><td class="l">${SUPNAME[nd.support.type]}${nd.support.angle ? ` (α = ${fmt(nd.support.angle)}°)` : ''}</td><td>${fmt(r.Rx)}</td><td>${fmt(r.Rz)}</td><td>${nd.support.type === 'fix' ? fmt(r.M) : '–'}</td></tr>`; }).join('')}</table>
+  <p class="kv">Wirkung des Lagers auf das Tragwerk: R<sub>x</sub> positiv nach rechts, R<sub>z</sub> positiv nach unten, M positiv im Uhrzeigersinn.</p>
+  <p>Verformungskontrolle: ${res.check.map((v, k) => `δ<sub>${k + 1}</sub> = ${fmt(Math.abs(v * fac) < 1e-9 * Math.max(1, Math.abs(res.d0[k] * fac)) ? 0 : v * fac)}`).join(', ')} ✓</p>`;
+  return fin();
+}
+const REP_ITEMS = [
+  ['toc', 'Inhaltsverzeichnis'], ['sysFig', '1 System – Grafik'], ['sysTab', '1 System – Tabellen (Knoten, Stäbe, Lasten)'], ['cnt', '2 Grad der statischen Unbestimmtheit'],
+  ['gs', '3 Grundsystem'], ['s0', '4 0-System'], ['si', '5 Einheitszustände X<sub>i</sub> = 1'], ['mat', '6 Flexibilitätsmatrix, Gleichungssystem, Lösung'], ['matDeriv', '6 – Herleitung der δ-Zahlen (Tabellen je Stab)'],
+  ['res', '7 Endzustand – Momentenlinie und Lagerkräfte'], ['resVN', '7 – Querkraft- und Normalkraftlinie'], ['resTab', '7 – Schnittgrößentabellen und Kontrollen']];
+function repOpts() { let o = null; try { o = JSON.parse(localStorage.getItem('kgv_rep') || 'null'); } catch (e) { } const d = {}; REP_ITEMS.forEach(([k]) => d[k] = true); return Object.assign(d, o || {}); }
+function printReport() {
+  if (!model.members.length) { flash('Kein System vorhanden.'); return; }
+  const o = repOpts();
+  openModal(`<h2>Ausdruckprotokoll</h2><p>Wählen Sie die Inhalte, die gedruckt werden sollen:</p>
+  <div style="display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0">${REP_ITEMS.map(([k, t]) => `<label style="display:flex;gap:8px;align-items:center;${/^\d – |^[67] –/.test(t) ? 'padding-left:24px' : ''}"><input type="checkbox" data-rep="${k}"${o[k] ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+  <div class="row">${ib('check', '<b>Alle auswählen</b>', 'repall')}${ib('x', '<b>Keine auswählen</b>', 'repnone')}<span style="flex:1"></span>${ib('print', '<b>Drucken</b>Protokoll drucken bzw. als PDF speichern', 'repgo')}</div>
+  <p class="kv">${APP_CREDIT}</p>`);
+}
+function repCollect() { const o = {}; document.querySelectorAll('[data-rep]').forEach(c => o[c.dataset.rep] = c.checked); try { localStorage.setItem('kgv_rep', JSON.stringify(o)); } catch (e) { } return o; }
+function keepTogether(root) { // Überschrift nie allein am Seitenende: mit dem nächsten Inhaltsblock zusammenfassen
+  const kids = Array.from(root.children); let i = 0;
+  while (i < kids.length) {
+    const el = kids[i];
+    if (/^H[23]$/.test(el.tagName)) {
+      const wrap = document.createElement('div'); wrap.className = 'keep'; root.insertBefore(wrap, el);
+      let j = i;
+      while (j < kids.length) { const k = kids[j]; wrap.appendChild(k); j++; const head = /^H[23]$/.test(k.tagName) || (k.tagName === 'P' && /\b(fm|cap)\b/.test(k.className)); if (!head) break; }
+      i = j;
+    } else if (el.tagName === 'P' && /\bcap\b/.test(el.className) && kids[i + 1]) { const wrap = document.createElement('div'); wrap.className = 'keep'; root.insertBefore(wrap, el); wrap.appendChild(el); wrap.appendChild(kids[i + 1]); i += 2; }
+    else i++;
+  }
+}
+function doPrint(o) {
+  closeModal(); let st = document.getElementById('pageStyle'); if (!st) { st = document.createElement('style'); st.id = 'pageStyle'; document.head.appendChild(st); }
+  st.textContent = `@page{@bottom-center{content:"${APP_CREDIT.replace(/"/g, '')}   ·   Seite " counter(page) " von " counter(pages);font-size:8pt;font-family:system-ui,Arial,sans-serif;color:#000}}`; const r = $('report'); r.innerHTML = reportHtml(o); keepTogether(r);
+  setTimeout(() => window.print(), 60);
+}
+
+
+</script>
+</body>
+</html>
