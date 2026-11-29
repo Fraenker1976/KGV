@@ -200,7 +200,7 @@ const KGV = (function () {
   function memberLoads(mem, g) {
     const dist = [], pts = []; let kT = 0, eT = 0;
     const toLocal = (gx, gz) => [gx * g.c + gz * g.s, -gx * g.s + gz * g.c];
-    (mem.loads || []).forEach(ld => {
+    (mem.eLoads || mem.loads || []).forEach(ld => {
       if (ld.type === 'q') {
         let a = Math.max(0, +ld.a || 0), b = (ld.b === '' || ld.b == null) ? g.L : Math.min(g.L, +ld.b);
         if (!(b > a + 1e-12)) return;
@@ -427,16 +427,21 @@ const KGV = (function () {
   }
 
   /* ---------- Zustand lösen ---------- */
+  // Vorzeichen: Unbekannte u = Kraft des Knotens auf das Stabende. Damit X = +1 einer positiven
+  // Schnittgröße entspricht (M > 0: Zug an der gestrichelten Faser, N > 0: Zug, V > 0 positiv),
+  // gilt u = −X für M am Stabende sowie für N und V am Stabanfang.
+  function xSign(col) { if (col.kind !== 'end') return 1; if (col.comp === 'M') return col.end === 'e' ? -1 : 1; return col.end === 's' ? -1 : 1; }
   function solveState(sys, pr, Xvals, withLoads) {
+    const sg = pr.xc.map(j => xSign(sys.cols[j]));
     const rhs = new Array(sys.E).fill(0);
     for (let i = 0; i < sys.E; i++) {
       let s = withLoads ? sys.f[i] : 0;
-      pr.xc.forEach((j, k) => s += sys.A[i][j] * (Xvals[k] || 0));
+      pr.xc.forEach((j, k) => s += sys.A[i][j] * sg[k] * (Xvals[k] || 0));
       rhs[i] = -s;
     }
     const u0 = solve(pr.A0, rhs); if (!u0) return null;
     const u = new Array(sys.U).fill(0);
-    pr.keep.forEach((j, k) => u[j] = u0[k]); pr.xc.forEach((j, k) => u[j] = Xvals[k] || 0);
+    pr.keep.forEach((j, k) => u[j] = u0[k]); pr.xc.forEach((j, k) => u[j] = sg[k] * (Xvals[k] || 0));
     return u;
   }
 
@@ -585,7 +590,7 @@ const KGV = (function () {
     return res;
   }
 
-  return { memberRot, loadResultants, build, analyze, primary, suggest, run, forcesAt, memberDisp, memberState, solveState, deformation, supComps, supDir, geom, nodeMap, rank, nullspace, solve, transpose, integ, memberLoads };
+  return { xSign, memberRot, loadResultants, build, analyze, primary, suggest, run, forcesAt, memberDisp, memberState, solveState, deformation, supComps, supDir, geom, nodeMap, rank, nullspace, solve, transpose, integ, memberLoads };
 })();
 if (typeof module !== 'undefined') module.exports = KGV;
 
@@ -698,16 +703,16 @@ let model, settings, xs = [], step = 1, tool = 'select', sel = null;
 let view = { s: 46, ox: 70, oy: 60 };
 let drawStart = null, mouseW = null, mouseS = null, dragNode = null, panning = null, dragMoved = false;
 let an = null, res = null;
-const disp = { dim: true, 4: { M: true, N: false, V: false, def: false }, 5: { M: true, N: false, V: false, def: false }, 7: { M: true, N: false, V: false, def: false, R: true }, lbl: true };
+const disp = { dim: true, 4: { M: true, N: false, V: false, def: false, R: true }, 5: { M: true, N: false, V: false, def: false, R: true }, 7: { M: true, N: false, V: false, def: false, R: true }, lbl: true };
 let curX = 1;
 let cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false };
 
 function defMaterial(id) { return { id: id || 'W1', name: 'Baustahl S235', E: 210000, nu: 0.3, alphaT: 1.2e-5 }; }
 function defSection(id, mat) { return { id: id || 'Q1', name: 'IPE 300', A: 53.8, I: 8360, h: 30, mat: mat || 'W1', withN: false, custom: false }; }
 function defSection600(id, mat) { return { id: id || 'Q2', name: 'IPE 600', A: 156, I: 92080, h: 60, mat: mat || 'W1', withN: false, custom: false }; }
-function blankModel(keep) { const md = { project: '', nodes: [], members: [], nextNode: 1, nextMember: 1, materials: [defMaterial()], sections: [defSection('Q1'), defSection600('Q2')], nextSec: 3, nextMat: 2, secVer: 3 };
+function blankModel(keep) { const md = { project: '', nodes: [], members: [], nextNode: 1, nextMember: 1, materials: [defMaterial()], sections: [defSection('Q1'), defSection600('Q2')], nextSec: 3, nextMat: 2, secVer: 3, loadCases: [{ id: 1, name: 'Lastfall 1' }], nextLC: 2 };
   if (keep && keep.sections) { md.materials = JSON.parse(JSON.stringify(keep.materials)); md.sections = JSON.parse(JSON.stringify(keep.sections)); md.nextSec = keep.nextSec; md.nextMat = keep.nextMat; } return md; }
-function defSettings() { return { grid: 1, EIc: 17556, EIcSec: 'Q1', curSec: 'Q1', mode: 'EI' }; }
+function defSettings() { return { grid: 1, EIc: 17556, EIcSec: 'Q1', curSec: 'Q1', mode: 'EI', lcView: 'all', lcCalc: 1, lcNew: 1 }; }
 function nodeById(id) { return model.nodes.find(n => n.id === id); }
 function memById(id) { return model.members.find(m => m.id === id); }
 function relBlank() { return { s: { N: 0, V: 0, M: 0 }, e: { N: 0, V: 0, M: 0 } }; }
@@ -740,7 +745,27 @@ function migrate(md, st) { // ältere Dateien (nur EI-Faktoren): Stäbe dem näc
   if (st.withN) md.sections.forEach(q => q.withN = true);
   st.EIcSec = 'Q1'; st.curSec = 'Q1'; st.EIc = EI300; delete st.withN;
 }
+/* ---------- Lastfälle ---------- */
+function lcById(id) { return (model.loadCases || []).find(c => c.id === +id); }
+function lcShort(id) { return 'LF ' + id; }
+function lcLabel(id) { const c = lcById(id); return c ? `${lcShort(c.id)}${c.name && c.name !== 'Lastfall ' + c.id ? ' – ' + c.name : ''}` : lcShort(id); }
+function ensureLC(md) { // ältere Modelle: alle Lasten in Lastfall 1; Knotenlasten als Liste n.nl
+  if (!md.loadCases || !md.loadCases.length) { md.loadCases = [{ id: 1, name: 'Lastfall 1' }]; md.nextLC = 2; }
+  md.nodes.forEach(n => { if (!n.nl) { const L = n.loads || {}; n.nl = (+L.Fx || +L.Fz || +L.M) ? [{ lc: 1, Fx: +L.Fx || 0, Fz: +L.Fz || 0, M: +L.M || 0 }] : []; } });
+  md.members.forEach(m => (m.loads || []).forEach(l => { if (l.lc == null) l.lc = 1; }));
+}
+function syncLoads() { // Lasten des gewählten Rechen-Lastfalls an den Rechenkern übergeben
+  ensureLC(model);
+  if (!lcById(settings.lcCalc)) settings.lcCalc = model.loadCases[0].id;
+  if (!lcById(settings.lcNew)) settings.lcNew = model.loadCases[0].id;
+  if (settings.lcView !== 'all' && !lcById(settings.lcView)) settings.lcView = 'all';
+  const c = +settings.lcCalc;
+  model.nodes.forEach(n => { const L = { Fx: 0, Fz: 0, M: 0 }; n.nl.forEach(e => { if (+e.lc === c) { L.Fx += +e.Fx || 0; L.Fz += +e.Fz || 0; L.M += +e.M || 0; } }); n.loads = L; });
+  model.members.forEach(m => m.eLoads = m.loads.filter(l => +l.lc === c));
+}
+function loadVisible(lc) { return step <= 3 ? (settings.lcView === 'all' || +lc === +settings.lcView) : +lc === +settings.lcCalc; }
 function syncMembers() {
+  syncLoads();
   if (!model.sections || !model.sections.length) migrate(model, settings);
   ensureStd(model);
   if (settings.EIcSec && secById(settings.EIcSec)) settings.EIc = secEI(secById(settings.EIcSec)); else settings.EIcSec = '';
@@ -854,7 +879,9 @@ function mkEx(nodes, members, setts) {
   return { model: md, settings: st };
 }
 const qL = (q1, q2, dir) => ({ type: 'q', dir: dir || 'gz', qa: q1, qb: q2 == null ? q1 : q2, a: 0, b: '' });
+const HOERSAAL = {"project": "Hörsaal-Beispiel: Rahmen mit Kragarm und Pendelstütze (2-fach)", "nodes": [{"id": 1, "x": 0, "z": 0, "support": {"type": "fix", "angle": 0}, "loads": {"Fx": 0, "Fz": 0, "M": 0}}, {"id": 2, "x": 0, "z": -4, "support": {"type": "roller", "angle": 90}, "loads": {"Fx": 0, "Fz": 0, "M": 0}}, {"id": 3, "x": 6, "z": -4, "support": null, "loads": {"Fx": 0, "Fz": 0, "M": 0}}, {"id": 4, "x": 9, "z": -4, "support": null, "loads": {"Fx": 0, "Fz": 10, "M": 0}}, {"id": 5, "x": 9, "z": 0, "support": {"type": "pin", "angle": 0}, "loads": {"Fx": 0, "Fz": 0, "M": 0}}], "members": [{"id": 1, "n1": 1, "n2": 2, "sec": "Q3", "rel": {"s": {"N": 0, "V": 0, "M": 0}, "e": {"N": 0, "V": 0, "M": 0}}, "loads": []}, {"id": 2, "n1": 2, "n2": 3, "sec": "Q4", "rel": {"s": {"N": 0, "V": 0, "M": 0}, "e": {"N": 0, "V": 0, "M": 0}}, "loads": [{"type": "q", "dir": "gz", "qa": 20, "qb": 20, "a": 0, "b": ""}]}, {"id": 3, "n1": 3, "n2": 4, "sec": "Q4", "rel": {"s": {"N": 0, "V": 0, "M": 0}, "e": {"N": 0, "V": 0, "M": 0}}, "loads": [{"type": "q", "dir": "gz", "qa": 10, "qb": 10, "a": 0, "b": ""}]}, {"id": 4, "n1": 3, "n2": 5, "sec": "Q5", "rel": {"s": {"N": 0, "V": 0, "M": 1}, "e": {"N": 0, "V": 0, "M": 0}}, "loads": []}], "nextNode": 6, "nextMember": 5, "materials": [{"id": "W1", "name": "Baustahl S235", "E": 210000, "nu": 0.3, "alphaT": 1.2e-05}], "sections": [{"id": "Q3", "name": "HEA 160", "A": 38.8, "I": 1670, "h": 15.2, "mat": "W1", "withN": false, "custom": false}, {"id": "Q4", "name": "IPE 240", "A": 39.1, "I": 3890, "h": 24, "mat": "W1", "withN": false, "custom": false}, {"id": "Q5", "name": "RO 101,6 x 4", "A": 12.3, "I": 146, "h": 10.16, "mat": "W1", "withN": true, "custom": false}], "nextSec": 6, "nextMat": 2, "secVer": 3};
 const EXAMPLES = [
+  { name: 'Hörsaal-Beispiel: Rahmen mit Kragarm und Pendelstütze (2-fach)', f: () => { const md = JSON.parse(JSON.stringify(HOERSAAL)); const st = Object.assign(defSettings(), { EIcSec: 'Q4', curSec: 'Q4' }); return { model: md, settings: st }; } },
   { name: 'Zweifeldträger, Gleichlast (1-fach)', f: () => mkEx([[1, 3, 'pin'], [7, 3, 'roller'], [13, 3, 'roller']], [[1, 2, 1, [qL(10)]], [2, 3, 1, [qL(10)]]]) },
   { name: 'Einseitig eingespannter Träger mit Temperatur (1-fach)', f: () => { return mkEx([[1, 3, 'fix', 90], [8, 3, 'roller']], [[1, 2, 1, [qL(8), { type: 'T', TN: 0, dT: 20 }]]]); } },
   { name: 'Zweigelenkrahmen: Stützen IPE 300, Riegel IPE 600 (1-fach)', f: () => { const e = mkEx([[1, 7, 'pin'], [1, 2, null, 0, { Fx: 20 }], [8, 2], [8, 7, 'pin']], [[1, 2, 1], [2, 3, 1, [qL(10)]], [4, 3, 1]]); const md = e.model;
@@ -864,7 +891,7 @@ const EXAMPLES = [
   { name: 'Beidseitig eingespannter Rahmen (3-fach)', f: () => mkEx([[1, 7, 'fix'], [1, 2, null, 0, { Fx: 15 }], [9, 2], [9, 7, 'fix']], [[1, 2, 1], [2, 3, 2, [qL(12)]], [4, 3, 1]]) },
   { name: 'Zu hoch: Rahmen mit Kragarm und Pendelstütze (4-fach → Gelenk einfügen)', f: () => mkEx([[1, 7, 'fix'], [1, 2], [8, 2], [8, 7, 'fix'], [11, 2, null, 0, { Fz: 10 }], [11, 7, 'roller']], [[1, 2, 1], [2, 3, 2, [qL(10)]], [4, 3, 1], [3, 5, 1], [6, 5, 1]]) }
 ];
-function loadExample(i) { const e = EXAMPLES[i].f(); model = e.model; settings = e.settings; model.project = (/^Handbuch/.test(EXAMPLES[i].name) ? '' : 'Beispiel: ') + EXAMPLES[i].name; settings = e.settings; xs = []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; closeModal(); fitView(); invalidate(); }
+function loadExample(i) { const e = EXAMPLES[i].f(); model = e.model; settings = e.settings; model.project = (/^(Handbuch|Hörsaal)/.test(EXAMPLES[i].name) ? '' : 'Beispiel: ') + EXAMPLES[i].name; settings = e.settings; xs = []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; closeModal(); fitView(); invalidate(); }
 
 /* ---------- Ansicht ---------- */
 function toS(x, z) { return [view.ox + x * view.s, view.oy + z * view.s]; }
@@ -963,15 +990,17 @@ function supportDraw(n, removed, col) {
 function loadDirVec(dir, g) { if (dir === 'lz') return g.ez; if (dir === 'lx') return g.ex; if (dir === 'gx' || dir === 'gxp') return [1, 0]; return [0, 1]; }
 function drawLoads(faded) {
   const col = faded ? COL.faded : COL.load; let o = '';
-  let qmax = 0; model.members.forEach(m => m.loads.forEach(l => { if (l.type === 'q') qmax = Math.max(qmax, Math.abs(+l.qa), Math.abs(+l.qb)); }));
+  const multi = (model.loadCases || []).length > 1; const tag = lc => multi ? `${lcShort(lc)}: ` : '';
+  let qmax = 0; model.members.forEach(m => m.loads.forEach(l => { if (l.type === 'q' && loadVisible(l.lc)) qmax = Math.max(qmax, Math.abs(+l.qa), Math.abs(+l.qb)); }));
   model.members.forEach(m => {
-    const g = mGeoS(m);
+    const g = mGeoS(m); let qk = 0;
     m.loads.forEach(l => {
+      if (!loadVisible(l.lc)) return;
       if (l.type === 'q') {
         const d = loadDirVec(l.dir, g); const a = Math.max(0, +l.a || 0), b = (l.b === '' || l.b == null) ? g.Lw : Math.min(g.Lw, +l.b); if (b <= a) return;
         const proj = l.dir === 'gzp' ? Math.abs(g.ex[0]) : l.dir === 'gxp' ? Math.abs(g.ex[1]) : 1;
         const qAt = x => (+l.qa + (+l.qb - +l.qa) * (x - a) / (b - a));
-        const len = q => 34 * q / (qmax || 1);
+        const len = q => 34 * q / (qmax || 1) + Math.sign(q) * 10 * qk; qk++;
         const nA = Math.max(2, Math.round((b - a) * view.s / 18)); let tails = [];
         for (let i = 0; i <= nA; i++) {
           const x = a + (b - a) * i / nA, P = ptS(g, x), q = qAt(x), Lq = len(q);
@@ -981,25 +1010,28 @@ function drawLoads(faded) {
         const Pa = ptS(g, a), Pb = ptS(g, b);
         o += `<path d="M${f1(Pa[0])} ${f1(Pa[1])}L${tails.map(t => f1(t[0]) + ' ' + f1(t[1])).join('L')}L${f1(Pb[0])} ${f1(Pb[1])}" fill="${col}" fill-opacity=".07" stroke="${col}" stroke-width="1.2"/>`;
         const lab = (x, q, T) => Math.abs(q) < 1e-12 ? '' : txt(T[0] - d[0] * 9, T[1] - d[1] * 9, fmt(q, 3), { fs: 11, col });
-        if (Math.abs(+l.qa - +l.qb) < 1e-9) { const T = tails[Math.floor(tails.length / 2)]; o += txt(T[0] - d[0] * 10, T[1] - d[1] * 10, `q=${fmt(+l.qa, 3)} kN/m${proj !== 1 ? ' (proj.)' : ''}`, { fs: 11, col }); }
-        else { o += lab(a, +l.qa, tails[0]) + lab(b, +l.qb, tails[tails.length - 1]); }
+        if (Math.abs(+l.qa - +l.qb) < 1e-9) { const T = tails[Math.floor(tails.length / 2)]; o += txt(T[0] - d[0] * 10, T[1] - d[1] * 10, `${tag(l.lc)}q=${fmt(+l.qa, 3)} kN/m${proj !== 1 ? ' (proj.)' : ''}`, { fs: 11, col }); }
+        else { o += lab(a, +l.qa, tails[0]) + lab(b, +l.qb, tails[tails.length - 1]); if (multi) { const T = tails[Math.floor(tails.length / 2)]; o += txt(T[0] - d[0] * 10, T[1] - d[1] * 10, lcShort(l.lc), { fs: 11, col }); } }
       } else if (l.type === 'P') {
         const d = loadDirVec(l.dir, g); const P = ptS(g, Math.min(g.Lw, Math.max(0, +l.a))); const s = Math.sign(+l.P) || 1;
         const T = [P[0] - d[0] * 46 * s, P[1] - d[1] * 46 * s];
         o += arrow(T[0], T[1], P[0] - d[0] * s * 2, P[1] - d[1] * s * 2, col, 2, 9);
-        o += txt(T[0] - d[0] * s * 9 + 2, T[1] - d[1] * s * 9, `${fmt(Math.abs(+l.P), 3)} kN`, { fs: 11, col });
+        o += txt(T[0] - d[0] * s * 4 + 7, T[1] - d[1] * s * 4 + (Math.abs(d[1]) > .5 ? 8 : -8), `${tag(l.lc)}${fmt(Math.abs(+l.P), 3)} kN`, { fs: 11, col, anchor: 'start' });
       } else if (l.type === 'T') {
         const P = ptS(g, g.Lw / 2); const off = -22;
         const parts = []; if (+l.TN) parts.push(`T<tspan baseline-shift="sub" font-size="75%">N</tspan>=${fmt(+l.TN, 3)} K`); if (+l.dT) parts.push(`ΔT=${fmt(+l.dT, 3)} K`);
-        o += txt(P[0] + g.ez[0] * off, P[1] + g.ez[1] * off - 2, '🌡 ' + parts.join(', '), { fs: 11, col: faded ? COL.faded : '#d35400' });
+        o += txt(P[0] + g.ez[0] * off, P[1] + g.ez[1] * off - 2, '🌡 ' + tag(l.lc) + parts.join(', '), { fs: 11, col: faded ? COL.faded : '#d35400' });
       }
     });
   });
   model.nodes.forEach(n => {
-    const L = n.loads || {}; const [X, Y] = toS(n.x, n.z);
-    if (+L.Fx) { const s = Math.sign(+L.Fx); o += arrow(X - s * 52, Y, X - s * 6, Y, col, 2, 9) + txt(X - s * 52 - s * 4, Y - 10, `${fmt(Math.abs(+L.Fx), 3)} kN`, { fs: 11, col, anchor: s > 0 ? 'start' : 'end' }); }
-    if (+L.Fz) { const s = Math.sign(+L.Fz); o += arrow(X, Y - s * 52, X, Y - s * 6, col, 2, 9) + txt(X + 8, Y - s * 46, `${fmt(Math.abs(+L.Fz), 3)} kN`, { fs: 11, col, anchor: 'start' }); }
-    if (+L.M) { o += arcArrow(X, Y, 18, +L.M > 0, col, 1.8, -60) + txt(X + 24, Y + 20, `${fmt(Math.abs(+L.M), 3)} kNm`, { fs: 11, col, anchor: 'start' }); }
+    const [X, Y] = toS(n.x, n.z); let k = 0;
+    (n.nl || []).forEach(L => {
+      if (!loadVisible(L.lc)) return; const e = k * 16; k++;
+      if (+L.Fx) { const s = Math.sign(+L.Fx); o += arrow(X - s * (52 + e), Y + e * .6, X - s * 6, Y + e * .6, col, 2, 9) + txt(X - s * (52 + e) - s * 4, Y - 10 + e * .6, `${tag(L.lc)}${fmt(Math.abs(+L.Fx), 3)} kN`, { fs: 11, col, anchor: s > 0 ? 'start' : 'end' }); }
+      if (+L.Fz) { const s = Math.sign(+L.Fz); o += arrow(X + e * .6, Y - s * (52 + e), X + e * .6, Y - s * 6, col, 2, 9) + txt(X + 8 + e * .6, Y - s * (46 + e), `${tag(L.lc)}${fmt(Math.abs(+L.Fz), 3)} kN`, { fs: 11, col, anchor: 'start' }); }
+      if (+L.M) { o += arcArrow(X, Y, 18 + e * .6, +L.M > 0, col, 1.8, -60) + txt(X + 24 + e, Y + 20 + e * .6, `${tag(L.lc)}${fmt(Math.abs(+L.M), 3)} kNm`, { fs: 11, col, anchor: 'start' }); }
+    });
   });
   return o;
 }
@@ -1175,6 +1207,7 @@ function drawStr() {
     const si = step === 4 ? 0 : curX; const S = res.states[si]; const dp = disp[step];
     o += drawSystem({ withX: true, faded: dp.def, noXlabel: step === 5 });
     if (step === 4) o += drawLoads(dp.def); else { o += xPairDraw(curX); }
+    if (dp.R && S.u) o += reactionsSvg(reactsOf(S.u), step === 5 ? (isMomX(curX - 1) ? { F: 'kN/kNm', M: 'kNm/kNm' } : { F: 'kN/kN', M: 'kNm/kN' }) : null);
     if (dp.def) { const df = res.defs[si]; if (df) { const d = deformationSvg(sys, df.y, S.st, true, COL.def); o += d.svg; o += gapVisuals(si, sys, df, S.st, d.sc); } }
     else {
       if (dp.M) o += diagram(S.st, 'M', COL.M).svg;
@@ -1341,14 +1374,27 @@ function dimChains() {
   model.nodes.forEach(n => { const [X, Y] = toS(n.x, n.z); if (xsU.length > 1) o += `<line x1="${f1(X)}" y1="${f1(Y + 8)}" x2="${f1(X)}" y2="${f1(yD - 10)}" stroke="#b8bfcc" stroke-width=".7" stroke-dasharray="2 4"/>`; if (zsU.length > 1) o += `<line x1="${f1(X - 8)}" y1="${f1(Y)}" x2="${f1(xD + 10)}" y2="${f1(Y)}" stroke="#b8bfcc" stroke-width=".7" stroke-dasharray="2 4"/>`; });
   return `<g>${o}</g>`;
 }
-function reactionsSvg() {
-  let o = ''; const col = COL.r;
-  res.reactions.forEach(r => {
+function reactsOf(u) { // Lagerkräfte eines Zustands (gelöste Lagerbindungen = X, werden nicht als Reaktion gezeigt)
+  const sys = res.sys, out = [];
+  sys.active.forEach(nd => {
+    if (!nd.support) return; const r = { nid: nd.id, comps: {}, Rx: 0, Rz: 0, M: 0, any: false };
+    KGV.supComps(nd.support.type).forEach(c => {
+      if (xs.some(x => x.kind === 'sup' && x.nid === nd.id && x.comp === c)) return;
+      const j = sys.cols.findIndex(cc => cc.kind === 'sup' && cc.nid === nd.id && cc.comp === c); const v = u[j]; r.comps[c] = v; r.any = true;
+      if (c === 2) r.M = v; else { const d = KGV.supDir(nd.support.angle || 0, c); r.Rx += v * d[0]; r.Rz += v * d[1]; }
+    });
+    if (r.any) out.push(r);
+  });
+  return out;
+}
+function reactionsSvg(list, U) {
+  U = U || { F: 'kN', M: 'kNm' }; let o = ''; const col = COL.r;
+  (list || res.reactions).forEach(r => {
     const n = nodeById(r.nid); const [X, Y] = toS(n.x, n.z); const a = (n.support.angle || 0) * Math.PI / 180; const gd = [-Math.sin(a), Math.cos(a)];
     const sv = Math.abs(gd[1]) > 0.3 ? Math.sign(gd[1]) : 1, sh = Math.abs(gd[0]) > 0.3 ? Math.sign(gd[0]) : -1;
-    if (Math.abs(r.Rz) > 1e-6) { const p1 = Y + sv * 74, p2 = Y + sv * 30; const up = r.Rz < 0; const [t, h] = (sv > 0) === up ? [p1, p2] : [p2, p1]; o += arrow(X, t, X, h, col, 2.2, 9) + txt(X + 9, (p1 + p2) / 2, `${fmt(Math.abs(r.Rz), 4)} kN`, { fs: 11.5, col, anchor: 'start', bold: true }); }
-    if (Math.abs(r.Rx) > 1e-6) { const p1 = X + sh * 78, p2 = X + sh * 30; const right = r.Rx > 0; const [t, h] = (sh < 0) === right ? [p1, p2] : [p2, p1]; o += arrow(t, Y, h, Y, col, 2.2, 9) + txt((p1 + p2) / 2, Y - 11, `${fmt(Math.abs(r.Rx), 4)} kN`, { fs: 11.5, col, bold: true }); }
-    if (Math.abs(r.M) > 1e-6) { o += arcArrow(X, Y, 30, r.M > 0, col, 2, 200) + txt(X - 34, Y - 34, `${fmt(Math.abs(r.M), 4)} kNm`, { fs: 11.5, col, anchor: 'end', bold: true }); }
+    if (Math.abs(r.Rz) > 1e-6) { const p1 = Y + sv * 74, p2 = Y + sv * 30; const up = r.Rz < 0; const [t, h] = (sv > 0) === up ? [p1, p2] : [p2, p1]; o += arrow(X, t, X, h, col, 2.2, 9) + txt(X + 9, (p1 + p2) / 2, `${fmt(Math.abs(r.Rz), 4)} ${U.F}`, { fs: 11.5, col, anchor: 'start', bold: true }); }
+    if (Math.abs(r.Rx) > 1e-6) { const p1 = X + sh * 78, p2 = X + sh * 30; const right = r.Rx > 0; const [t, h] = (sh < 0) === right ? [p1, p2] : [p2, p1]; o += arrow(t, Y, h, Y, col, 2.2, 9) + txt((p1 + p2) / 2, Y - 11, `${fmt(Math.abs(r.Rx), 4)} ${U.F}`, { fs: 11.5, col, bold: true }); }
+    if (Math.abs(r.M) > 1e-6) { o += arcArrow(X, Y, 30, r.M > 0, col, 2, 200) + txt(X - 34, Y - 34, `${fmt(Math.abs(r.M), 4)} ${U.M}`, { fs: 11.5, col, anchor: 'end', bold: true }); }
   });
   return o;
 }
@@ -1460,7 +1506,7 @@ function renderTools() {
     d += ib('dN', `<b>Normalkraftlinie N${k ? '<sub>' + k + '</sub>' : ''}</b>Zug positiv`, 'disp:N', { sm: true, on: dp.N && !dp.def });
     d += ib('dV', `<b>Querkraftlinie V${k ? '<sub>' + k + '</sub>' : ''}</b>`, 'disp:V', { sm: true, on: dp.V && !dp.def });
     d += ib('dDef', step === 7 ? '<b>Biegelinie</b>Verformung des wirklichen Systems (überhöht)' : '<b>Verformungsfigur</b>Biegelinie des Grundsystems (überhöht) mit den unzulässigen Verformungen δ an den gelösten Bindungen', 'disp:def', { sm: true, on: dp.def });
-    if (step === 7) d += ib('dR', '<b>Lagerkräfte</b>in wirklicher Wirkungsrichtung', 'disp:R', { sm: true, on: dp.R });
+    d += ib('dR', step === 7 ? '<b>Lagerkräfte</b>in wirklicher Wirkungsrichtung' : step === 4 ? '<b>Lagerkräfte des 0-Systems</b>in wirklicher Wirkungsrichtung (gelöste Lagerbindungen sind die X<sub>i</sub> = 0)' : `<b>Lagerkräfte infolge X<sub>${curX}</sub> = 1</b>in wirklicher Wirkungsrichtung`, 'disp:R', { sm: true, on: dp.R });
   }
   $('dispbar').innerHTML = d;
 }
@@ -1471,7 +1517,7 @@ function updHint() {
     fix: 'Knoten anklicken: Einspannung setzen – Winkel im Dialog eingeben.', pin: 'Knoten anklicken: Festes Gelenklager setzen – Winkel im Dialog eingeben.', roller: 'Knoten anklicken: Verschiebliches Lager setzen – Winkel im Dialog eingeben.',
     editMem: 'Stab anklicken: Gelenke am Anfang/Ende per Checkbox wählen.', editNode: 'Knoten anklicken: Koordinaten ändern.',
     hingeM: 'Stab nahe am Anfang/Ende anklicken: Momentengelenk ein/aus.', hingeV: 'Stab nahe am Anfang/Ende anklicken: Querkraftgelenk ein/aus.', hingeN: 'Stab nahe am Anfang/Ende anklicken: Normalkraftgelenk ein/aus.',
-    nodeLoad: 'Knoten anklicken, um Knotenlasten einzugeben.', qload: 'Stab anklicken: Trapezlast hinzufügen.', pload: 'Stab anklicken: Einzellast hinzufügen.', temp: 'Stab anklicken: Temperaturlast hinzufügen.', trash: 'Knoten, Stab, Lager oder Last anklicken zum Löschen.',
+    nodeLoad: 'Knoten anklicken: Knotenlast im Dialog eingeben (Lastfall wählbar). Esc oder Klick ins Leere schließt.', qload: 'Stab anklicken: Trapezlast im Dialog eingeben – Esc oder Klick ins Leere schließt.', pload: 'Stab anklicken: Einzellast im Dialog eingeben – Esc oder Klick ins Leere schließt.', temp: 'Stab anklicken: Temperaturlast im Dialog eingeben – Esc oder Klick ins Leere schließt.', trash: 'Knoten, Stab, Lager oder Last anklicken zum Löschen.',
     xsup: 'Lager anklicken und Lagerreaktion als Xᵢ wählen.', xM: 'Stab nahe am Ende anklicken: Momentengelenk → Xᵢ = Biegemoment.', xV: 'Stab nahe am Ende anklicken: Querkraftgelenk → Xᵢ = Querkraft.', xN: 'Stab nahe am Ende anklicken: Normalkraftgelenk → Xᵢ = Normalkraft.'
   };
   $('hint').textContent = (step === 1 || step === 3) ? (H[tool] || '') : step === 2 ? 'Zählen Sie Lagerreaktionen, Verbindungskräfte und Scheiben.' : '';
@@ -1506,6 +1552,7 @@ function panel1() {
   ${settings.EIcSec ? `<label><span>EI<sub>c</sub> [kNm²]</span><input value="${fmt(settings.EIc)}" disabled></label>` : inp('EI<sub>c</sub> [kNm²] (frei)', settings.EIc, v => settings.EIc = Math.max(1e-6, num(v)), { tip: 'Bezugswert für EI/EI<sub>c</sub>. Bei EI-fachen Verformungen werden alle δ mit EI<sub>c</sub> multipliziert.' })}
   </div>
   <div class="row">${ib('qs', '<b>Querschnitte und Material</b>Querschnitte anlegen und ändern', 'qsopen')}<span>${model.sections.length} Querschnitt${model.sections.length > 1 ? 'e' : ''} · ${model.materials.length} Material${model.materials.length > 1 ? 'ien' : ''} definiert${anyN() ? ' · N-Verformungen bei mindestens einem Querschnitt berücksichtigt' : ''}</span></div>`;
+  h += lcManager();
   h += `<h3>Übersicht</h3><p>${model.nodes.length} Knoten · ${model.members.length} Stäbe · ${model.nodes.filter(n => n.support).length} Lager</p>`;
   if (model.members.length) {
     h += `<table class="t"><tr><th class="l">Stab</th><th>Knoten</th><th>L [m]</th><th class="l">Querschnitt</th><th>EI/EI<sub>c</sub></th><th class="l">Gelenke</th><th>Lasten</th></tr>` + model.members.map(m => {
@@ -1519,7 +1566,7 @@ function panel1() {
   return h;
 }
 function nodePanel(n) {
-  const s = n.support; const L = n.loads;
+  const s = n.support;
   let h = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">Knoten ${n.id}</h2><span>${ib('trash', '<b>Knoten löschen</b>inkl. angeschlossener Stäbe', 'delnode:' + n.id, { sm: true, cls: 'danger' })} ${ib('x', '<b>Schließen</b>', 'unsel', { sm: true })}</span></div>
   <div class="fld">${inp('x [m]', n.x, v => moveNode(n, num(v), n.z))}${inp('z [m] (nach unten)', n.z, v => moveNode(n, n.x, num(v)))}</div>
   <h3>Lager</h3><div class="fld">
@@ -1527,13 +1574,28 @@ function nodePanel(n) {
   ${s ? inp('Lagerdrehwinkel α [°] (Uhrzeigersinn)', s.angle || 0, v => s.angle = num(v), { tip: 'α = 0: Lager unter dem Knoten. Positiver Winkel dreht im Uhrzeigersinn (z.B. 90°: Einspannung in einer Wand links, −90°: rechts).' }) : ''}
   </div>`;
   if (s) h += `<p class="kv">${s.type === 'roller' ? 'Lagerkraft wirkt senkrecht zur Gleitebene, also in Richtung (−sin α, cos α).' : 'Lagerkraftrichtungen: 1 = (cos α, sin α), 2 = (−sin α, cos α)' + (s.type === 'fix' ? ', dazu das Einspannmoment.' : '.')}</p>`;
-  h += `<h3>Knotenlasten</h3><div class="fld">${inp('F<sub>x</sub> [kN] (→ positiv)', L.Fx, v => L.Fx = num(v))}${inp('F<sub>z</sub> [kN] (↓ positiv)', L.Fz, v => L.Fz = num(v))}${inp('M [kNm] (↻ positiv)', L.M, v => L.M = num(v))}</div>`;
+  h += `<h3>Knotenlasten</h3>`;
+  (n.nl || []).forEach((e, i) => { h += `<div class="loadcard"><div class="hd">${icon('nodeLoad').replace('<svg', '<svg style="width:18px;height:18px"')} Knotenlast ${ib('trash', '<b>Knotenlast entfernen</b>', `delnl:${n.id}:${i}`, { sm: true, cls: 'danger' })}</div><div class="fld">${selc('Lastfall', e.lc, lcOpts(), v => e.lc = +v, { full: true })}${inp('F<sub>x</sub> [kN] (→ positiv)', e.Fx, v => e.Fx = num(v))}${inp('F<sub>z</sub> [kN] (↓ positiv)', e.Fz, v => e.Fz = num(v))}${inp('M [kNm] (↻ positiv)', e.M, v => e.M = num(v))}</div></div>`; });
+  h += `<div class="row">${ib('nodeLoad', `<b>Knotenlast hinzufügen</b>in ${esc(lcLabel(settings.lcNew))}`, 'addnl:' + n.id)}</div>`;
   h += `<p class="kv">Angeschlossene Stäbe: ${model.members.filter(m => m.n1 === n.id || m.n2 === n.id).map(m => m.id).join(', ')}</p>`;
   return h;
 }
 function secInfo(q, m) {
   const w = matById(q.mat); const EI = secEI(q);
   return `<table class="t"><tr><td class="l">Material</td><td class="l">${q.custom ? 'Steifigkeiten selbst definiert' : esc(w.name)}</td></tr><tr><td class="l">EA</td><td class="l">${q.withN ? fmt(secEA(q)) + ' kN' : '∞ (N-Verformungen vernachlässigt)'}</td></tr><tr><td class="l">EI</td><td class="l">${fmt(EI)} kNm²${m ? ` → EI/EI<sub>c</sub> = ${fmt(EI / settings.EIc)}` : ''}</td></tr><tr><td class="l">h · α<sub>T</sub></td><td class="l">${fmt(q.h)} cm · ${fmt(w.alphaT)} 1/K</td></tr></table>`;
+}
+function lcOpts() { const o = {}; model.loadCases.forEach(c => o[c.id] = lcLabel(c.id)); return o; }
+function lcCount(id) { let k = 0; model.nodes.forEach(n => (n.nl || []).forEach(e => { if (+e.lc === +id) k++; })); model.members.forEach(m => m.loads.forEach(l => { if (+l.lc === +id) k++; })); return k; }
+function lcManager() {
+  let h = `<h3>Lastfälle</h3><table class="t"><tr><th class="l">Nr.</th><th class="l">Bezeichnung</th><th>Lasten</th><th></th></tr>${model.loadCases.map(c => `<tr><td class="l"><b>${lcShort(c.id)}</b></td><td class="l"><input data-bind="${bind(v => c.name = String(v).trim() || ('Lastfall ' + c.id))}" value="${esc(c.name)}" style="width:100%;font:inherit;padding:2px 5px;border:1px solid #d9dde5;border-radius:5px"></td><td>${lcCount(c.id)}</td><td>${ib('trash', `<b>Lastfall löschen</b>${lcCount(c.id) ? 'mitsamt seinen ' + lcCount(c.id) + ' Lasten' : ''}`, 'lcdel:' + c.id, { sm: true, cls: 'danger', dis: model.loadCases.length < 2 })}</td></tr>`).join('')}</table>
+  <div class="row">${ib('plus', '<b>Neuer Lastfall</b>', 'lcnew')}</div>
+  <div class="fld">${selc('Neue Lasten in', settings.lcNew, lcOpts(), v => settings.lcNew = +v)}${selc('Anzeige in der Grafik', settings.lcView, Object.assign({ all: 'alle Lastfälle (mit Nummer)' }, lcOpts()), v => settings.lcView = v === 'all' ? 'all' : +v)}</div>`;
+  return h;
+}
+function lcBar() {
+  if (model.loadCases.length < 2) return `<p class="kv">Lastfall: <b>${esc(lcLabel(settings.lcCalc))}</b></p>`;
+  const id = bind(v => { settings.lcCalc = +v; sel6 = null; });
+  return `<div class="box info" style="display:flex;align-items:center;gap:8px"><b>Lastfall</b><select data-bind="${id}" style="font:inherit;padding:4px 6px;border:1px solid #d9dde5;border-radius:6px;flex:1">${model.loadCases.map(c => `<option value="${c.id}"${+c.id === +settings.lcCalc ? ' selected' : ''}>${esc(lcLabel(c.id))}</option>`).join('')}</select></div>`;
 }
 function moveNode(n, x, z) { if (model.nodes.some(o => o !== n && Math.abs(o.x - x) < 1e-9 && Math.abs(o.z - z) < 1e-9)) return; n.x = x; n.z = z; }
 function memberPanel(m) {
@@ -1550,13 +1612,14 @@ function memberPanel(m) {
   <h3>Stablasten</h3>`;
   m.loads.forEach((l, i) => {
     const del = ib('trash', '<b>Last entfernen</b>', `delload:${m.id}:${i}`, { sm: true, cls: 'danger' });
-    if (l.type === 'q') h += `<div class="loadcard"><div class="hd">${icon('qload').replace('<svg', '<svg style="width:18px;height:18px"')} Trapezlast ${del}</div><div class="fld">
+    const lcs = selc('Lastfall', l.lc, lcOpts(), v => l.lc = +v, { full: true });
+    if (l.type === 'q') h += `<div class="loadcard"><div class="hd">${icon('qload').replace('<svg', '<svg style="width:18px;height:18px"')} Trapezlast ${del}</div><div class="fld">${lcs}
       ${selc('Richtung', l.dir, DIRQ, v => l.dir = v, { full: true })}
       ${inp('q<sub>a</sub> [kN/m]', l.qa, v => l.qa = num(v))}${inp('q<sub>e</sub> [kN/m]', l.qb, v => l.qb = num(v))}
       ${inp('von x = a [m]', l.a, v => l.a = Math.max(0, num(v)))}${inp('bis x = b [m]', l.b, v => l.b = String(v).trim() === '' ? '' : num(v), { ph: 'L = ' + fmt(L) })}</div></div>`;
-    else if (l.type === 'P') h += `<div class="loadcard"><div class="hd">${icon('pload').replace('<svg', '<svg style="width:18px;height:18px"')} Einzellast ${del}</div><div class="fld">
+    else if (l.type === 'P') h += `<div class="loadcard"><div class="hd">${icon('pload').replace('<svg', '<svg style="width:18px;height:18px"')} Einzellast ${del}</div><div class="fld">${lcs}
       ${selc('Richtung', l.dir, DIRP, v => l.dir = v, { full: true })}${inp('P [kN]', l.P, v => l.P = num(v))}${inp('Stelle x = a [m]', l.a, v => l.a = Math.min(L, Math.max(0, num(v))))}</div></div>`;
-    else h += `<div class="loadcard"><div class="hd">${icon('temp').replace('<svg', '<svg style="width:18px;height:18px"')} Temperatur ${del}</div><div class="fld">
+    else h += `<div class="loadcard"><div class="hd">${icon('temp').replace('<svg', '<svg style="width:18px;height:18px"')} Temperatur ${del}</div><div class="fld">${lcs}
       ${inp('T<sub>N</sub> [K] gleichmäßig', l.TN, v => l.TN = num(v), { tip: 'Gleichmäßige Temperaturänderung in der Schwerachse → Dehnung ε = α<sub>T</sub>·T<sub>N</sub>' })}
       ${inp('ΔT = T<sub>u</sub> − T<sub>o</sub> [K]', l.dT, v => l.dT = num(v), { tip: 'T<sub>u</sub>: Temperatur an der gestrichelten Faser, T<sub>o</sub>: gegenüberliegende Seite → Krümmung κ = α<sub>T</sub>·ΔT/h' })}</div>
       <p class="kv">h = ${fmt(+m.h)} m, α<sub>T</sub> = ${fmt(+m.alphaT)} 1/K → κ<sub>T</sub> = ${fmt((+m.alphaT) * (+l.dT || 0) / (+m.h))} 1/m</p></div>`;
@@ -1645,15 +1708,19 @@ function memberTable(st, key) {
     return `<tr><td class="l">${m.id}</td><td>${fmt(a)}</td><td>${fmt(c)}</td><td>${fmt(e)}</td><td>${fmt(ex)}</td></tr>`;
   }).join('')}</table>`;
 }
+function reactTable(u, perX) {
+  const L = reactsOf(u); if (!L.length) return '';
+  return `<h3>Lagerkräfte${perX ? ` infolge X<sub>${perX}</sub> = 1` : ' im 0-System'}</h3><table class="t"><tr><th class="l">Knoten</th><th>R<sub>x</sub> [${perX ? (isMomX(perX - 1) ? 'kN/kNm' : 'kN/kN') : 'kN'}]</th><th>R<sub>z</sub> [${perX ? (isMomX(perX - 1) ? 'kN/kNm' : 'kN/kN') : 'kN'}]</th><th>M [${perX ? (isMomX(perX - 1) ? 'kNm/kNm' : 'kNm/kN') : 'kNm'}]</th></tr>${L.map(r => `<tr><td class="l">${r.nid}</td><td>${fmt(r.Rx)}</td><td>${fmt(r.Rz)}</td><td>${r.comps[2] !== undefined ? fmt(r.M) : '–'}</td></tr>`).join('')}</table><p class="kv">Gelöste Lagerbindungen erscheinen nicht als Lagerkraft – dort wirkt die Unbekannte X<sub>i</sub>.</p>`;
+}
 function panel4() {
-  const fac = dispFac(); const hasT = model.members.some(m => m.loads.some(l => l.type === 'T'));
-  let h = `<h2>4 · 0-System (Lastzustand)</h2>
+  const fac = dispFac(); const hasT = model.members.some(m => (m.eLoads || m.loads).some(l => l.type === 'T'));
+  let h = `<h2>4 · 0-System (Lastzustand)</h2>${lcBar()}
   <div class="box didak"><b class="t">Was passiert hier?</b>Das statisch bestimmte Grundsystem wird mit den <b>äußeren Lasten</b> belastet, alle X<sub>i</sub> = 0. Weil Bindungen fehlen, verformt es sich anders als das wirkliche System: An den gelösten Stellen entstehen <b>unzulässige Verformungen</b> δ<sub>i0</sub> (Klaffungen, Knicke, Lagerverschiebungen). ${hasT ? 'Die Temperaturlast erzeugt im statisch bestimmten Grundsystem <b>keine Schnittgrößen</b>, aber Verformungen.' : ''}</div>
   <p>Schalten Sie oben links zwischen ${icon('dM').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} M<sub>0</sub>-Linie und ${icon('dDef').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} Verformungsfigur um.</p>
   <h3>Unzulässige Verformungen im 0-System</h3>
   <table class="t"><tr><th class="l">Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((x, k) => `<tr><td class="l nowrap">${dName(k + 1, 0)}</td><td class="l">${gapMeaning(k)}</td><td class="nowrap">${fmt(res.d0[k] * fac)} ${unitD(k, 0)}</td></tr>`).join('')}</table>
   <p class="kv">Berechnet mit dem Arbeitssatz: ${dName('i', 0)} = ${settings.mode === 'EI' ? 'EI<sub>c</sub>·' : ''}Σ∫ M<sub>i</sub>·M<sub>0</sub>/EI dx${hasT ? ' + Σ∫ M<sub>i</sub>·α<sub>T</sub>ΔT/h dx + Σ∫ N<sub>i</sub>·α<sub>T</sub>T<sub>N</sub> dx' : ''}${anyN() ? ' + Σ∫ N<sub>i</sub>·N<sub>0</sub>/EA dx' : ''} (Herleitung in Schritt 6). In der Verformungsfigur sind die δ als Winkel (Knick am Gelenk, Verdrehung am Lager) bzw. als Strecke (Klaffung, Lagerverschiebung) bemaßt – im selben Überhöhungsmaßstab wie die Biegelinie.</p>
-  <h3>M<sub>0</sub> [kNm]</h3>${memberTable(res.states[0].st, 'M')}`;
+  <h3>M<sub>0</sub> [kNm]</h3>${memberTable(res.states[0].st, 'M')}${reactTable(res.states[0].u, 0)}`;
   if (disp[4].N) h += `<h3>N<sub>0</sub> [kN]</h3>${memberTable(res.states[0].st, 'N')}`;
   if (disp[4].V) h += `<h3>V<sub>0</sub> [kN]</h3>${memberTable(res.states[0].st, 'V')}`;
   h += navBtns(3, 5, '<b>Weiter zu Schritt 5</b>Einheitszustände X<sub>i</sub> = 1');
@@ -1667,7 +1734,7 @@ function panel5() {
   <table class="t"><tr><th class="l">Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((x, k) => `<tr><td class="l nowrap">${dName(k + 1, i)}</td><td class="l">${gapMeaning(k)}</td><td class="nowrap">${fmt(res.D[k][i - 1] * fac)} ${unitD(k, i)}</td></tr>`).join('')}</table>
   ${n > 1 ? `<p class="kv">Satz von Maxwell: δ<sub>ik</sub> = δ<sub>ki</sub> – vergleichen Sie die Werte der verschiedenen X-Systeme.</p>` : ''}
   <p class="kv">δ<sub>${i}${i}</sub> ist immer positiv: ∫ M<sub>${i}</sub>² / EI dx &gt; 0.</p>
-  <h3>M<sub>${i}</sub> [${isMomX(i - 1) ? '–' : 'm'}] infolge X<sub>${i}</sub> = 1</h3>${memberTable(res.states[i].st, 'M')}`;
+  <h3>M<sub>${i}</sub> [${isMomX(i - 1) ? '–' : 'm'}] infolge X<sub>${i}</sub> = 1</h3>${memberTable(res.states[i].st, 'M')}${reactTable(res.states[i].u, i)}`;
   h += navBtns(4, 6, '<b>Weiter zu Schritt 6</b>Flexibilitätsmatrix');
   return h;
 }
@@ -1683,9 +1750,9 @@ function contribTable(parts, i, k) {
     `<tr><th class="l" colspan="${5 + (anyN() ? 1 : 0) + (hasT ? 1 : 0)}">${dName(i, k)}</th><th>${fmt(parts.reduce((s, p) => s + p.sum, 0) * fac)}</th></tr></table>`;
 }
 function panel6() {
-  const fac = dispFac(); const n = xs.length; const hasT = model.members.some(m => m.loads.some(l => l.type === 'T'));
+  const fac = dispFac(); const n = xs.length; const hasT = model.members.some(m => (m.eLoads || m.loads).some(l => l.type === 'T'));
   const E = settings.mode === 'EI';
-  let h = `<h2>6 · Elastizitätsgleichungen (Verträglichkeit)</h2>
+  let h = `<h2>6 · Elastizitätsgleichungen (Verträglichkeit)</h2>${lcBar()}
   <div class="box didak"><b class="t">Verträglichkeitsbedingung</b>Im wirklichen System gibt es an den gelösten Stellen <b>keine Klaffung</b>. Die Gesamtverformung aus Last und allen X<sub>k</sub> muss dort verschwinden (Superposition):
   <div class="formula">δ<sub>i</sub> = δ<sub>i0</sub> + Σ<sub>k</sub> δ<sub>ik</sub>·X<sub>k</sub> = 0 &nbsp;&nbsp; (i = 1 … ${n})</div>
   Die Verformungen δ werden mit dem <b>Prinzip der virtuellen Kräfte</b> (Arbeitssatz) bestimmt – die Einheitszustände X<sub>i</sub> = 1 sind dabei die virtuellen Kraftzustände:
@@ -1716,7 +1783,7 @@ function panel6() {
 /* ---------- Schritt 7 ---------- */
 function panel7() {
   const n = xs.length; const fac = dispFac();
-  let h = `<h2>7 · Endzustand</h2>
+  let h = `<h2>7 · Endzustand</h2>${lcBar()}
   <div class="box didak"><b class="t">Superposition</b>Mit den nun bekannten X<sub>i</sub> ergeben sich alle Zustandsgrößen durch Überlagerung von 0-System und Einheitszuständen:
   <div class="formula">M = M<sub>0</sub>${xs.map((x, k) => ` + X<sub>${k + 1}</sub>·M<sub>${k + 1}</sub>`).join('')}</div>
   <div class="eqline" style="text-align:center">M = M<sub>0</sub>${xs.map((x, k) => ` ${res.X[k] < 0 ? '−' : '+'} ${fmt(Math.abs(res.X[k]))}·M<sub>${k + 1}</sub>`).join('')}</div>
@@ -1734,7 +1801,7 @@ function panel7() {
   model.members.forEach(m => { const g = res.sys.geoms[m.id], R = KGV.loadResultants(res.sys.mloads[m.id]); const gx = R.Fx * g.c - R.Fz * g.s, gz = R.Fx * g.s + R.Fz * g.c; Fx += gx; Fz += gz; M += R.M + g.A.x * gz - g.A.z * gx; });
   const tol = 1e-6 * Math.max(1, ...res.reactions.map(r => Math.abs(r.Rx) + Math.abs(r.Rz) + Math.abs(r.M)));
   h += `<h3>Kontrollen</h3><div class="box ${Math.abs(Fx) + Math.abs(Fz) + Math.abs(M) < tol * 10 ? 'okb' : 'errb'}"><b>Gleichgewicht am Gesamtsystem:</b> ΣF<sub>x</sub> = ${fmt(Fx)}, ΣF<sub>z</sub> = ${fmt(Fz)}, ΣM<sub>(0)</sub> = ${fmt(M)} ✓</div>
-  <div class="box okb"><b>Verformungskontrolle:</b> An den gelösten Stellen muss im Endzustand gelten δ<sub>i</sub> = ${settings.mode === 'EI' ? 'EI<sub>c</sub>·' : ''}Σ∫ M<sub>i</sub>·M/EI dx${model.members.some(m => m.loads.some(l => l.type === 'T')) ? ' + Temperaturanteil' : ''} = 0:<br>${res.check.map((v, k) => `δ<sub>${k + 1}</sub> = ${fmt(Math.abs(v * fac) < 1e-9 * Math.max(1, Math.abs(res.d0[k] * fac)) ? 0 : v * fac)}`).join(', ')} ✓</div>
+  <div class="box okb"><b>Verformungskontrolle:</b> An den gelösten Stellen muss im Endzustand gelten δ<sub>i</sub> = ${settings.mode === 'EI' ? 'EI<sub>c</sub>·' : ''}Σ∫ M<sub>i</sub>·M/EI dx${model.members.some(m => (m.eLoads || m.loads).some(l => l.type === 'T')) ? ' + Temperaturanteil' : ''} = 0:<br>${res.check.map((v, k) => `δ<sub>${k + 1}</sub> = ${fmt(Math.abs(v * fac) < 1e-9 * Math.max(1, Math.abs(res.d0[k] * fac)) ? 0 : v * fac)}`).join(', ')} ✓</div>
   <p class="kv">Tipp: Wählen Sie in Schritt 3 ein anderes Grundsystem – das Endergebnis bleibt gleich, nur die Zwischenwerte ändern sich.</p>`;
   h += navBtns(6, 0);
   return h;
@@ -1814,26 +1881,54 @@ function qsModal(id) {
   $('qsN').addEventListener('change', () => { q.withN = $('qsN').checked; if (q.custom && !(+q.EAu > 0)) { const c = q.custom; q.custom = false; q.EAu = +secEA(q).toPrecision(6); q.custom = c; } upd(); });
   $('qsC').addEventListener('change', () => { if ($('qsC').checked) { q.custom = false; q.EIu = +secEI(q).toPrecision(6); q.EAu = +secEA(q).toPrecision(6); q.custom = true; } else q.custom = false; upd(); });
 }
+const PIN = 'style="width:84px;font:inherit;padding:3px 5px;border:1px solid #d9dde5;border-radius:6px"';
+function popField(lab, key, val, o) { return `<label style="display:flex;flex-direction:column;font-size:11.5px;gap:1px">${lab}<input data-lp="${key}" value="${val === '' || val == null ? '' : String(val).replace('.', ',')}" ${o || ''} ${PIN}></label>`; }
+function popSel(key, val, opts) { return `<select data-lp="${key}" style="font:inherit;padding:3px 5px;border:1px solid #d9dde5;border-radius:6px;max-width:250px">${Object.entries(opts).map(([k, v]) => `<option value="${k}"${String(k) === String(val) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`; }
+function popButtons(delAct) { return `<div class="bts" style="margin-top:6px">${ib('check', '<b>Fertig</b>Dialog schließen (auch Esc oder Klick ins Leere)', 'lpok', { sm: true })}${ib('trash', '<b>Last löschen</b>', delAct, { sm: true, cls: 'danger' })}</div>`; }
+function wirePop(obj, after) {
+  $('pop').querySelectorAll('[data-lp]').forEach(el => {
+    const k = el.dataset.lp;
+    const fn = () => { const v = el.value; if (k === 'lc') obj.lc = +v; else if (k === 'dir') obj.dir = v; else if (k === 'b') obj.b = String(v).trim() === '' ? '' : num(v); else obj[k] = num(v); invalidate(); if (after) after(); };
+    el.addEventListener('change', fn); el.addEventListener('keydown', e => { if (e.key === 'Enter') { el.blur(); } if (e.key === 'Escape') { hidePop(); } e.stopPropagation(); });
+  });
+  const f = $('pop').querySelector('input[data-lp]'); if (f) setTimeout(() => { f.focus(); f.select(); }, 0);
+}
+function nodeLoadPopup(n, i) {
+  const e = n.nl[i]; const [X, Y] = toS(n.x, n.z);
+  showPop(X + 14, Y - 10, `<div class="ttl">Knotenlast · Knoten ${n.id}</div><div class="row" style="margin:2px 0">Lastfall ${popSel('lc', e.lc, lcOpts())}</div>
+  <div class="row" style="gap:6px">${popField('F<sub>x</sub> [kN] →', 'Fx', e.Fx)}${popField('F<sub>z</sub> [kN] ↓', 'Fz', e.Fz)}${popField('M [kNm] ↻', 'M', e.M)}</div>${popButtons('delnl:' + n.id + ':' + i)}`);
+  wirePop(e);
+}
+function memLoadPopup(m, i, X, Y) {
+  const l = m.loads[i]; if (!l) return; const A = nodeById(m.n1), B = nodeById(m.n2), L = Math.hypot(B.x - A.x, B.z - A.z);
+  const T = { q: 'Trapezlast', P: 'Einzellast', T: 'Temperatur' }[l.type];
+  let f = '';
+  if (l.type === 'q') f = `<div class="row" style="margin:2px 0">${popSel('dir', l.dir, DIRQ)}</div><div class="row" style="gap:6px">${popField('q<sub>a</sub> [kN/m]', 'qa', l.qa)}${popField('q<sub>e</sub> [kN/m]', 'qb', l.qb)}</div><div class="row" style="gap:6px">${popField('von a [m]', 'a', l.a)}${popField('bis b [m]', 'b', l.b, `placeholder="L = ${fmt(L)}"`)}</div>`;
+  else if (l.type === 'P') f = `<div class="row" style="margin:2px 0">${popSel('dir', l.dir, DIRP)}</div><div class="row" style="gap:6px">${popField('P [kN]', 'P', l.P)}${popField('bei x = a [m]', 'a', l.a)}</div>`;
+  else f = `<div class="row" style="gap:6px">${popField('T<sub>N</sub> [K]', 'TN', l.TN)}${popField('ΔT = T<sub>u</sub> − T<sub>o</sub> [K]', 'dT', l.dT)}</div><div class="kv">h = ${fmt(+m.h * 100)} cm (Querschnitt), T<sub>u</sub> an der gestrichelten Faser</div>`;
+  showPop(X, Y, `<div class="ttl">${T} · Stab ${m.id} (L = ${fmt(L)} m)</div><div class="row" style="margin:2px 0">Lastfall ${popSel('lc', l.lc, lcOpts())}</div>${f}${popButtons('delloadp:' + m.id + ':' + i)}`);
+  wirePop(l, () => { if (l.type === 'P') l.a = Math.min(L, Math.max(0, +l.a)); });
+}
 function memLoadHit(X, Y) { // Klick auf Lastbild neben dem Stab
   let best = null, bd = 44 * (touchMode ? 1.5 : 1);
   model.members.forEach(m => { if (!m.loads.length) return; const g = mGeoS(m); const t = Math.max(0, Math.min(1, ((X - g.a[0]) * (g.b[0] - g.a[0]) + (Y - g.a[1]) * (g.b[1] - g.a[1])) / (g.Lpx * g.Lpx))); const d = Math.hypot(g.a[0] + t * (g.b[0] - g.a[0]) - X, g.a[1] + t * (g.b[1] - g.a[1]) - Y); if (d < bd) { bd = d; best = m; } });
   return best;
 }
-function nodeLoadHit(X, Y) { let best = null, bd = 58; model.nodes.forEach(n => { const L = n.loads; if (!(+L.Fx || +L.Fz || +L.M)) return; const [a, b] = toS(n.x, n.z); const d = Math.hypot(a - X, b - Y); if (d < bd) { bd = d; best = n; } }); return best; }
+function nodeLoadHit(X, Y) { let best = null, bd = 58; model.nodes.forEach(n => { if (!(n.nl || []).some(e => loadVisible(e.lc))) return; const [a, b] = toS(n.x, n.z); const d = Math.hypot(a - X, b - Y); if (d < bd) { bd = d; best = n; } }); return best; }
 function supHit(X, Y) { let best = null, bd = 30 * (touchMode ? 1.5 : 1); model.nodes.forEach(n => { if (!n.support) return; const [a, b] = toS(n.x, n.z); const al = (n.support.angle || 0) * Math.PI / 180; const c = [a - Math.sin(al) * 12, b + Math.cos(al) * 12]; const d = Math.hypot(c[0] - X, c[1] - Y); if (d < bd) { bd = d; best = n; } }); return best; }
 function trashAt(X, Y, n, hm) {
   if (!n) n = supHit(X, Y) || (hm ? null : nodeLoadHit(X, Y));
   if (n) {
-    const hasL = +n.loads.Fx || +n.loads.Fz || +n.loads.M;
+    const hasL = (n.nl || []).some(e => loadVisible(e.lc));
     if (!n.support && !hasL) { deleteNode(n); sel = null; invalidate(); return; }
-    showPop(X, Y, `<div class="ttl">Knoten ${n.id}: was soll gelöscht werden?</div><div class="bts">${n.support ? ib('delSup', `<b>Lager entfernen</b>${SUPNAME[n.support.type]}`, 'delsup:' + n.id) : ''}${hasL ? ib('delLoad', '<b>Knotenlasten löschen</b>F<sub>x</sub>, F<sub>z</sub> und M', 'delnload:' + n.id) : ''}${ib('delNode', '<b>Knoten löschen</b>inkl. aller angeschlossenen Stäbe', 'delnodep:' + n.id, { cls: 'danger' })}${ib('x', '<b>Abbrechen</b>', 'hidepop')}</div>`);
+    showPop(X, Y, `<div class="ttl">Knoten ${n.id}: was soll gelöscht werden?</div><div class="bts">${n.support ? ib('delSup', `<b>Lager entfernen</b>${SUPNAME[n.support.type]}`, 'delsup:' + n.id) : ''}${hasL ? ib('delLoad', `<b>Knotenlasten löschen</b>F<sub>x</sub>, F<sub>z</sub> und M${settings.lcView === 'all' ? ' (alle Lastfälle)' : ' in ' + esc(lcLabel(settings.lcView))}`, 'delnload:' + n.id) : ''}${ib('delNode', '<b>Knoten löschen</b>inkl. aller angeschlossenen Stäbe', 'delnodep:' + n.id, { cls: 'danger' })}${ib('x', '<b>Abbrechen</b>', 'hidepop')}</div>`);
     return;
   }
   const m = hm ? hm.m : memLoadHit(X, Y);
   if (!m) return;
   if (!m.loads.length) { deleteMember(m); sel = null; invalidate(); return; }
   const nm = { q: 'qload', P: 'pload', T: 'temp' }, tt = { q: 'Trapezlast', P: 'Einzellast', T: 'Temperaturlast' };
-  showPop(X, Y, `<div class="ttl">Stab ${m.id}: was soll gelöscht werden?</div><div class="bts">${m.loads.map((l, i) => `<button class="ib" data-act="delloadp:${m.id}:${i}" data-tip="<b>${tt[l.type]} löschen</b>${esc(l.type === 'q' ? `q = ${fmt(+l.qa)} … ${fmt(+l.qb)} kN/m` : l.type === 'P' ? `P = ${fmt(+l.P)} kN bei x = ${fmt(+l.a)} m` : `T<sub>N</sub> = ${fmt(+l.TN || 0)} K, ΔT = ${fmt(+l.dT || 0)} K`)}" style="position:relative">${icon(nm[l.type])}<span style="position:absolute;right:1px;bottom:0;font-size:12px;font-weight:700;color:#b3261e">×</span></button>`).join('')}${m.loads.length > 1 ? ib('delLoad', '<b>Alle Stablasten löschen</b>', 'delmloads:' + m.id) : ''}${ib('delMem', '<b>Stab löschen</b>mitsamt seinen Lasten', 'delmemp:' + m.id, { cls: 'danger' })}${ib('x', '<b>Abbrechen</b>', 'hidepop')}</div>`);
+  showPop(X, Y, `<div class="ttl">Stab ${m.id}: was soll gelöscht werden?</div><div class="bts">${m.loads.map((l, i) => `<button class="ib" data-act="delloadp:${m.id}:${i}" data-tip="<b>${tt[l.type]} löschen (${lcShort(l.lc)})</b>${esc(l.type === 'q' ? `q = ${fmt(+l.qa)} … ${fmt(+l.qb)} kN/m` : l.type === 'P' ? `P = ${fmt(+l.P)} kN bei x = ${fmt(+l.a)} m` : `T<sub>N</sub> = ${fmt(+l.TN || 0)} K, ΔT = ${fmt(+l.dT || 0)} K`)}" style="position:relative">${icon(nm[l.type])}<span style="position:absolute;right:1px;bottom:0;font-size:12px;font-weight:700;color:#b3261e">×</span></button>`).join('')}${m.loads.length > 1 ? ib('delLoad', '<b>Alle Stablasten löschen</b>', 'delmloads:' + m.id) : ''}${ib('delMem', '<b>Stab löschen</b>mitsamt seinen Lasten', 'delmemp:' + m.id, { cls: 'danger' })}${ib('x', '<b>Abbrechen</b>', 'hidepop')}</div>`);
 }
 function supPopup(n, X, Y) {
   const a = n.support.angle || 0; const comps = KGV.supComps(n.support.type).filter(c => !xs.some(x => x.kind === 'sup' && x.nid === n.id && x.comp === c));
@@ -1868,7 +1963,7 @@ function doAct(a, ev) {
     case 'undo': undo(); return;
     case 'redo': redo(); return;
     case 'delsup': { const n = nodeById(+p1); n.support = null; xs = xs.filter(x => !(x.kind === 'sup' && x.nid === n.id)); hidePop(); invalidate(); return; }
-    case 'delnload': { const n = nodeById(+p1); n.loads = { Fx: 0, Fz: 0, M: 0 }; hidePop(); invalidate(); return; }
+    case 'delnload': { const n = nodeById(+p1); n.nl = n.nl.filter(e => !loadVisible(e.lc)); hidePop(); invalidate(); return; }
     case 'delmloads': memById(+p1).loads = []; hidePop(); invalidate(); return;
     case 'delloadp': memById(+p1).loads.splice(+p2, 1); hidePop(); invalidate(); return;
     case 'delnodep': hidePop(); deleteNode(nodeById(+p1)); sel = null; invalidate(); return;
@@ -1897,9 +1992,14 @@ function doAct(a, ev) {
     case 'flip': { const m = memById(+p1); const t = m.n1; m.n1 = m.n2; m.n2 = t; const r = m.rel.s; m.rel.s = m.rel.e; m.rel.e = r; const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z);
       m.loads.forEach(l => { if (l.type === 'P') { l.a = +(L - l.a).toFixed(6); if (l.dir === 'lz' || l.dir === 'lx') l.P = -l.P; } else if (l.type === 'q') { const a = +l.a || 0, b = l.b === '' ? L : +l.b; l.a = +(L - b).toFixed(6); l.b = a === 0 ? '' : +(L - a).toFixed(6); const q = l.qa; l.qa = l.qb; l.qb = q; if (l.dir === 'lz' || l.dir === 'lx') { l.qa = -l.qa; l.qb = -l.qb; } } else if (l.type === 'T') l.dT = -l.dT; });
       xs = xs.filter(x => !(x.kind === 'end' && x.mid === m.id)); invalidate(); return; }
-    case 'addq': memById(+p1).loads.push({ type: 'q', dir: 'gz', qa: 10, qb: 10, a: 0, b: '' }); invalidate(); return;
-    case 'addp': { const m = memById(+p1); const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z); m.loads.push({ type: 'P', dir: 'gz', P: 20, a: +(L / 2).toFixed(3) }); invalidate(); return; }
-    case 'addt': memById(+p1).loads.push({ type: 'T', TN: 0, dT: 20 }); invalidate(); return;
+    case 'addq': memById(+p1).loads.push({ type: 'q', dir: 'gz', qa: 10, qb: 10, a: 0, b: '', lc: settings.lcNew }); invalidate(); return;
+    case 'addp': { const m = memById(+p1); const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z); m.loads.push({ type: 'P', dir: 'gz', P: 20, a: +(L / 2).toFixed(3), lc: settings.lcNew }); invalidate(); return; }
+    case 'addt': memById(+p1).loads.push({ type: 'T', TN: 0, dT: 20, lc: settings.lcNew }); invalidate(); return;
+    case 'addnl': nodeById(+p1).nl.push({ lc: settings.lcNew, Fx: 0, Fz: 10, M: 0 }); invalidate(); return;
+    case 'delnl': nodeById(+p1).nl.splice(+p2, 1); hidePop(); invalidate(); return;
+    case 'lcnew': { const id = model.nextLC++; model.loadCases.push({ id, name: 'Lastfall ' + id }); settings.lcNew = id; invalidate(true); return; }
+    case 'lcdel': { const id = +p1; if (model.loadCases.length < 2) return; if (lcCount(id) && !window.confirm(`${lcLabel(id)} mit ${lcCount(id)} Last(en) löschen?`)) return; model.loadCases = model.loadCases.filter(c => c.id !== id); model.nodes.forEach(n => n.nl = n.nl.filter(e => +e.lc !== id)); model.members.forEach(m => m.loads = m.loads.filter(l => +l.lc !== id)); invalidate(true); return; }
+    case 'lpok': hidePop(); sel = null; renderPanel(); draw(); return;
     case 'delload': memById(+p1).loads.splice(+p2, 1); invalidate(); return;
     case 'cntcheck': cnt.checked = true; render(); return;
     case 'cntshow': cnt.show = !cnt.show; render(); return;
@@ -1993,10 +2093,12 @@ function clickAt(X, Y, e) {
       case 'hingeM': case 'hingeV': case 'hingeN': {
         const h2 = hitMember(X, Y, 10); if (!h2) { flash('Bitte nahe am Stabende auf einen Stab klicken.'); return; }
         const end = h2.t < 0.5 ? 's' : 'e'; const c = tool.slice(-1); h2.m.rel[end][c] = h2.m.rel[end][c] ? 0 : 1; sel = { kind: 'member', id: h2.m.id }; invalidate(); return; }
-      case 'nodeLoad': if (!n) { flash('Bitte einen Knoten anklicken.'); return; } if (!+n.loads.Fx && !+n.loads.Fz && !+n.loads.M) n.loads.Fz = 10; sel = { kind: 'node', id: n.id }; invalidate(); return;
+      case 'nodeLoad': { if (!n) { hidePop(); sel = null; renderPanel(); draw(); return; }
+        let i = n.nl.findIndex(e => +e.lc === +settings.lcNew); if (i < 0) { n.nl.push({ lc: settings.lcNew, Fx: 0, Fz: 10, M: 0 }); i = n.nl.length - 1; }
+        sel = { kind: 'node', id: n.id }; invalidate(); nodeLoadPopup(n, i); return; }
       case 'qload': case 'pload': case 'temp': {
-        const h2 = hitMember(X, Y, 10); if (!h2) { flash('Bitte auf einen Stab klicken.'); return; }
-        doAct((tool === 'qload' ? 'addq:' : tool === 'pload' ? 'addp:' : 'addt:') + h2.m.id); sel = { kind: 'member', id: h2.m.id }; render(); return; }
+        const h2 = hitMember(X, Y, 10); if (!h2) { hidePop(); sel = null; renderPanel(); draw(); return; }
+        doAct((tool === 'qload' ? 'addq:' : tool === 'pload' ? 'addp:' : 'addt:') + h2.m.id); sel = { kind: 'member', id: h2.m.id }; render(); memLoadPopup(h2.m, h2.m.loads.length - 1, X, Y); return; }
       case 'trash': trashAt(X, Y, n, hm); return;
       case 'editNode': if (!n) { hidePop(); flash('Bitte einen Knoten anklicken.'); return; } sel = { kind: 'node', id: n.id }; renderPanel(); draw(); nodeEditPopup(n); return;
       case 'editMem': { const h2 = hitMember(X, Y, 10); if (!h2) { hidePop(); flash('Bitte auf einen Stab klicken.'); return; } sel = { kind: 'member', id: h2.m.id }; renderPanel(); draw(); memEditPopup(h2.m, X, Y); return; }
@@ -2025,7 +2127,7 @@ function setCursor(X, Y) { const [wx, wz] = toW(X, Y); mouseW = [snap(wx), snap(
 const TOFF = 70; const touches = new Map(); let pinch = null, tPend = null;
 function isTouch(e) { return touchMode && e.pointerType !== 'mouse'; }
 SVG.addEventListener('pointerdown', e => {
-  const [X, Y] = evXY(e); if (!['fix', 'pin', 'roller', 'editMem', 'editNode', 'member'].includes(tool) || step !== 1) hidePop();
+  const [X, Y] = evXY(e); if (!['fix', 'pin', 'roller', 'editMem', 'editNode', 'member', 'nodeLoad', 'qload', 'pload', 'temp'].includes(tool) || step !== 1) hidePop();
   if (isTouch(e)) {
     e.preventDefault(); try { SVG.setPointerCapture(e.pointerId); } catch (er) { }
     touches.set(e.pointerId, [X, Y]);
@@ -2073,14 +2175,14 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('input,select,textarea')) return;
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
-  if (e.key === 'Escape') { drawStart = null; hidePop(); closeModal(); updHint(); draw(); }
+  if (e.key === 'Escape') { drawStart = null; hidePop(); closeModal(); if (step === 1 && sel) { sel = null; renderPanel(); } updHint(); draw(); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && step === 1 && sel) { if (sel.kind === 'node') deleteNode(nodeById(sel.id)); else deleteMember(memById(sel.id)); sel = null; invalidate(); }
 });
 window.addEventListener('resize', () => draw());
 
 /* ---------- Start ---------- */
 settings = defSettings(); model = blankModel();
-if (!loadLocal()) { const e = EXAMPLES[2].f(); model = e.model; settings = e.settings; model.project = 'Beispiel: ' + EXAMPLES[2].name; }
+if (!loadLocal()) { const e = EXAMPLES[3].f(); model = e.model; settings = e.settings; model.project = 'Beispiel: ' + EXAMPLES[3].name; }
 $('projIn').addEventListener('change', () => { model.project = $('projIn').value.trim(); invalidate(true); });
 $('projIn').addEventListener('keydown', e => e.stopPropagation());
 applyScale();
@@ -2101,28 +2203,34 @@ const ONLY = k => ({ M: k === 'M', N: k === 'N', V: k === 'V', def: k === 'def',
 function fig(svg, cap) { return `<figure>${svg}<figcaption>${cap}</figcaption></figure>`; }
 
 function reportHtml(o) {
+  const LC0 = settings.lcCalc, LCS = (o.lcs && o.lcs.length ? o.lcs : [LC0]).filter(id => lcById(id)); const multiLC = LCS.length > 1 || model.loadCases.length > 1;
   const toc = []; if (model.project) document.title = 'Protokoll – ' + model.project.split('\n')[0]; const H2 = (id, t) => { toc.push({ id, t }); return `<h2 id="rp_${id}">${t}</h2>`; };
   const now = new Date(); const dstr = now.toLocaleDateString('de-DE') + ', ' + now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   const fac = dispFac(); const E = settings.mode === 'EI';
   let h = `<div class="rhead"><div><div class="rt">Kraftgrößenverfahren ebener Stabtragwerke</div><div>Ausdruckprotokoll · ${APP_CREDIT}</div></div><div class="rr">${model.project ? '<b>Projekt: ' + esc(model.project).replace(/\n/g, '<br>') + '</b><br>' : ''}Datei: ${esc(fileName)}<br>${dstr}</div></div>
-  <table class="t rset"><tr><td class="l">Bezugssteifigkeit EI<sub>c</sub></td><td>${fmt(settings.EIc)} kNm²${settings.EIcSec && secById(settings.EIcSec) ? ' (' + esc(secById(settings.EIcSec).name) + ')' : ' (freier Wert)'}</td><td class="l">Verformungen</td><td>${E ? 'EI-fach (EI<sub>c</sub>·δ)' : 'tatsächliche Werte'}</td><td class="l">N-Verformungen</td><td>${anyN() ? 'je Querschnitt (siehe Tabelle)' : 'vernachlässigt (EA = ∞)'}</td></tr></table>`;
+  <table class="t rset"><tr><td class="l">Bezugssteifigkeit EI<sub>c</sub></td><td>${fmt(settings.EIc)} kNm²${settings.EIcSec && secById(settings.EIcSec) ? ' (' + esc(secById(settings.EIcSec).name) + ')' : ' (freier Wert)'}</td><td class="l">Verformungen</td><td>${E ? 'EI-fach (EI<sub>c</sub>·δ)' : 'tatsächliche Werte'}</td><td class="l">Lastfälle</td><td>${LCS.map(id => esc(lcShort(id))).join(', ')}</td><td class="l">N-Verformungen</td><td>${anyN() ? 'je Querschnitt (siehe Tabelle)' : 'vernachlässigt (EA = ∞)'}</td></tr></table>`;
   if (!model.members.length) return h + '<p>Kein System vorhanden.</p>';
-  let body = ''; const fin = () => `<div class="rfoot">${APP_CREDIT}</div>` + h + (o.toc && toc.length > 1 ? `<div class="toc"><h2>Inhaltsverzeichnis</h2><ol>${toc.map(t => `<li><a href="#rp_${t.id}">${t.t.replace(/^\d+\s*/, '')}</a></li>`).join('')}</ol></div>` : '') + body + `<p class="rend">${APP_CREDIT}</p>`;
+  const setLC = id => { settings.lcCalc = id; syncMembers(); res = KGV.run(model, xs, engOpts()); };
+  const lcHead = () => multiLC ? `<h3 class="lch">${esc(lcLabel(settings.lcCalc))}</h3>` : '';
+  let body = ''; const fin = () => { if (settings.lcCalc !== LC0) setLC(LC0); return fin2(); }; const fin2 = () => `<div class="rfoot">${APP_CREDIT}</div>` + h + (o.toc && toc.length > 1 ? `<div class="toc"><h2>Inhaltsverzeichnis</h2><ol>${toc.map(t => `<li><a href="#rp_${t.id}">${t.t.replace(/^\d+\s*/, '')}</a></li>`).join('')}</ol></div>` : '') + body + `<p class="rend">${APP_CREDIT}</p>`;
   // 1 System
   if (o.sysFig || o.sysTab) body += H2('sys', '1 System');
   if (o.sysFig) body += fig(snapshot(1), 'Statisches System mit Belastung, Stab- und Knotennummern (gestrichelt: gestrichelte Faser, lokale z-Seite)');
   if (o.sysTab) {
-  body += `<h3>Knoten und Lager</h3><table class="t"><tr><th>Knoten</th><th>x [m]</th><th>z [m]</th><th class="l">Lager</th><th>α [°]</th><th>F<sub>x</sub> [kN]</th><th>F<sub>z</sub> [kN]</th><th>M [kNm]</th></tr>${model.nodes.map(n => `<tr><td>${n.id}</td><td>${fmt(n.x)}</td><td>${fmt(n.z)}</td><td class="l">${n.support ? SUPNAME[n.support.type] : '–'}</td><td>${n.support ? fmt(n.support.angle || 0) : ''}</td><td>${fmt(+n.loads.Fx || 0)}</td><td>${fmt(+n.loads.Fz || 0)}</td><td>${fmt(+n.loads.M || 0)}</td></tr>`).join('')}</table>`;
+  body += `<h3>Knoten und Lager</h3><table class="t"><tr><th>Knoten</th><th>x [m]</th><th>z [m]</th><th class="l">Lager</th><th>α [°]</th></tr>${model.nodes.map(n => `<tr><td>${n.id}</td><td>${fmt(n.x)}</td><td>${fmt(n.z)}</td><td class="l">${n.support ? SUPNAME[n.support.type] : '–'}</td><td>${n.support ? fmt(n.support.angle || 0) : ''}</td></tr>`).join('')}</table>`;
+  body += `<h3>Lastfälle</h3><table class="t"><tr><th class="l">Nr.</th><th class="l">Bezeichnung</th><th>Anzahl Lasten</th></tr>${model.loadCases.map(c => `<tr><td class="l">${lcShort(c.id)}</td><td class="l">${esc(c.name)}</td><td>${lcCount(c.id)}</td></tr>`).join('')}</table>`;
+  const nlr = []; model.nodes.forEach(n => (n.nl || []).forEach(e => nlr.push(`<tr><td class="l">${lcShort(e.lc)}</td><td>${n.id}</td><td>${fmt(+e.Fx || 0)}</td><td>${fmt(+e.Fz || 0)}</td><td>${fmt(+e.M || 0)}</td></tr>`)));
+  if (nlr.length) body += `<h3>Knotenlasten</h3><table class="t"><tr><th class="l">Lastfall</th><th>Knoten</th><th>F<sub>x</sub> [kN]</th><th>F<sub>z</sub> [kN]</th><th>M [kNm]</th></tr>${nlr.join('')}</table>`;
   const usedS = model.sections.filter(q => model.members.some(m => m.sec === q.id)); const usedM = model.materials.filter(w => usedS.some(q => q.mat === w.id && !q.custom));
   if (usedM.length) body += `<h3>Material</h3><table class="t"><tr><th class="l">Bezeichnung</th><th>E [N/mm²]</th><th>ν</th><th>G [N/mm²]</th><th>α<sub>T</sub> [1/K]</th></tr>${usedM.map(w => `<tr><td class="l">${esc(w.name)}</td><td>${fmt(w.E)}</td><td>${fmt(w.nu)}</td><td>${fmt(w.E / (2 * (1 + w.nu)))}</td><td>${fmt(w.alphaT)}</td></tr>`).join('')}</table>`;
   body += `<h3>Querschnitte und Steifigkeiten</h3><table class="t"><tr><th class="l">Querschnitt</th><th class="l">Material</th><th>A [cm²]</th><th>I<sub>y</sub> [cm⁴]</th><th>h [cm]</th><th>EA [kN]</th><th>EI [kNm²]</th><th>EI/EI<sub>c</sub></th></tr>${usedS.map(q => `<tr><td class="l">${esc(q.name)}</td><td class="l">${q.custom ? 'Steifigkeiten selbst definiert' : esc(matById(q.mat).name)}</td><td>${q.custom ? '–' : fmt(q.A)}</td><td>${q.custom ? '–' : fmt(q.I)}</td><td>${fmt(q.h)}</td><td>${q.withN ? fmt(secEA(q)) : '∞'}</td><td>${fmt(secEI(q))}</td><td>${fmt(secEI(q) / settings.EIc)}</td></tr>`).join('')}</table>`;
   body += `<h3>Stäbe</h3><table class="t"><tr><th>Stab</th><th>a → e</th><th>L [m]</th><th class="l">Querschnitt</th><th>EI/EI<sub>c</sub></th><th class="l">Gelenke</th></tr>${model.members.map(m => { const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z); const g = ['s', 'e'].map(e => ['N', 'V', 'M'].filter(c => m.rel[e][c]).map(c => `${c}-Gelenk ${e === 's' ? 'Anfang' : 'Ende'}`).join(', ')).filter(Boolean).join(', '); return `<tr><td>${m.id}</td><td>${m.n1} → ${m.n2}</td><td>${fmt(L)}</td><td class="l">${esc(secById(m.sec).name)}</td><td>${fmt(+m.EIk)}</td><td class="l">${g || '–'}</td></tr>`; }).join('')}</table>`;
   const ld = []; model.members.forEach(m => m.loads.forEach(l => {
-    if (l.type === 'q') ld.push(`<tr><td>${m.id}</td><td class="l">Trapezlast, ${DIRQ[l.dir]}</td><td class="l">q<sub>a</sub> = ${fmt(+l.qa)} kN/m, q<sub>e</sub> = ${fmt(+l.qb)} kN/m, von x = ${fmt(+l.a || 0)} m bis ${l.b === '' || l.b == null ? 'L' : fmt(+l.b) + ' m'}</td></tr>`);
-    else if (l.type === 'P') ld.push(`<tr><td>${m.id}</td><td class="l">Einzellast, ${DIRP[l.dir]}</td><td class="l">P = ${fmt(+l.P)} kN bei x = ${fmt(+l.a)} m</td></tr>`);
-    else ld.push(`<tr><td>${m.id}</td><td class="l">Temperatur</td><td class="l">T<sub>N</sub> = ${fmt(+l.TN || 0)} K, ΔT = T<sub>u</sub> − T<sub>o</sub> = ${fmt(+l.dT || 0)} K</td></tr>`);
+    if (l.type === 'q') ld.push(`<tr><td class="l">${lcShort(l.lc)}</td><td>${m.id}</td><td class="l">Trapezlast, ${DIRQ[l.dir]}</td><td class="l">q<sub>a</sub> = ${fmt(+l.qa)} kN/m, q<sub>e</sub> = ${fmt(+l.qb)} kN/m, von x = ${fmt(+l.a || 0)} m bis ${l.b === '' || l.b == null ? 'L' : fmt(+l.b) + ' m'}</td></tr>`);
+    else if (l.type === 'P') ld.push(`<tr><td class="l">${lcShort(l.lc)}</td><td>${m.id}</td><td class="l">Einzellast, ${DIRP[l.dir]}</td><td class="l">P = ${fmt(+l.P)} kN bei x = ${fmt(+l.a)} m</td></tr>`);
+    else ld.push(`<tr><td class="l">${lcShort(l.lc)}</td><td>${m.id}</td><td class="l">Temperatur</td><td class="l">T<sub>N</sub> = ${fmt(+l.TN || 0)} K, ΔT = T<sub>u</sub> − T<sub>o</sub> = ${fmt(+l.dT || 0)} K</td></tr>`);
   }));
-  if (ld.length) body += `<h3>Stablasten</h3><table class="t"><tr><th>Stab</th><th class="l">Art</th><th class="l">Werte</th></tr>${ld.join('')}</table>`;
+  if (ld.length) body += `<h3>Stablasten</h3><table class="t"><tr><th class="l">Lastfall</th><th>Stab</th><th class="l">Art</th><th class="l">Werte</th></tr>${ld.join('')}</table>`;
   }
   // 2 Abzählen
   const c = an.cnt;
@@ -2139,8 +2247,9 @@ function reportHtml(o) {
   if (o.gs) body += fig(snapshot(3), 'Grundsystem mit den statisch Überzähligen X<sub>i</sub>') + `<table class="t"><tr><th>X</th><th class="l">Bedeutung</th><th>Einheit</th></tr>${xs.map((x, k) => `<tr><td>X<sub>${k + 1}</sub></td><td class="l">${xDesc(x)}</td><td>${unitX(k)}</td></tr>`).join('')}</table>`;
   if (!primaryOk()) { body += `<p class="note">${res.pr.kin > 0 ? 'Das gewählte Grundsystem ist kinematisch.' : 'Das Grundsystem ist noch statisch unbestimmt.'} Der weitere Rechengang entfällt.</p>`; return fin(); }
   // 4 0-System
-  if (o.s0) body += H2('s0', '4 0-System (Lastzustand, alle X<sub>i</sub> = 0)') + `<div class="cols">${fig(snapshot(4, ONLY('M'), 1, 520, 370), 'M<sub>0</sub>-Linie [kNm]')}${fig(snapshot(4, ONLY('def'), 1, 520, 370), 'Verformungsfigur (überhöht) mit unzulässigen Verformungen δ<sub>i0</sub>')}</div>`;
-  if (o.s0) body += `<table class="t"><tr><th>Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((x, k) => `<tr><td>${dName(k + 1, 0)}</td><td class="l">${gapMeaning(k)}</td><td>${fmt(res.d0[k] * fac)} ${unitD(k, 0)}</td></tr>`).join('')}</table><h3>M<sub>0</sub> [kNm]</h3>${memberTable(res.states[0].st, 'M')}`;
+  if (o.s0) { body += H2('s0', '4 0-System (Lastzustand, alle X<sub>i</sub> = 0)'); LCS.forEach(lc => { setLC(lc); body += lcHead() + `<div class="cols">${fig(snapshot(4, ONLY('M'), 1, 520, 370), 'M<sub>0</sub>-Linie [kNm]')}${fig(snapshot(4, ONLY('def'), 1, 520, 370), 'Verformungsfigur (überhöht) mit unzulässigen Verformungen δ<sub>i0</sub>')}</div>`;
+  body += `<table class="t"><tr><th>Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((x, k) => `<tr><td>${dName(k + 1, 0)}</td><td class="l">${gapMeaning(k)}</td><td>${fmt(res.d0[k] * fac)} ${unitD(k, 0)}</td></tr>`).join('')}</table><h3>M<sub>0</sub> [kNm]</h3>${memberTable(res.states[0].st, 'M')}`;
+  }); setLC(LC0); }
   // 5 Einheitszustände
   if (o.si) body += H2('si', '5 Einheitszustände X<sub>i</sub> = 1');
   if (o.si) xs.forEach((x, i) => {
@@ -2148,24 +2257,28 @@ function reportHtml(o) {
     <table class="t"><tr><th>Größe</th><th class="l">Bedeutung</th><th>Wert</th></tr>${xs.map((y, k) => `<tr><td>${dName(k + 1, i + 1)}</td><td class="l">${gapMeaning(k)}</td><td>${fmt(res.D[k][i] * fac)} ${unitD(k, i + 1)}</td></tr>`).join('')}</table>`;
   });
   // 6 Flexibilitätsmatrix
+  for (let lcI = 0; lcI < LCS.length; lcI++) { setLC(LCS[lcI]);
   const Drows = res.D.map(r => r.map(v => fmt(v * fac))), d0 = res.d0.map(v => [fmt(v * fac)]);
-  let s6 = H2('mat', '6 Elastizitätsgleichungen') + `<p class="fm">δ<sub>i0</sub> + Σ<sub>k</sub> δ<sub>ik</sub>·X<sub>k</sub> = 0 &nbsp; mit &nbsp; δ<sub>ik</sub> = Σ∫ M<sub>i</sub>M<sub>k</sub>/EI dx${anyN() ? ' + Σ∫ N<sub>i</sub>N<sub>k</sub>/EA dx' : ''}</p>
+  let s6 = (lcI === 0 ? H2('mat', '6 Elastizitätsgleichungen') : '') + lcHead() + `<p class="fm">δ<sub>i0</sub> + Σ<sub>k</sub> δ<sub>ik</sub>·X<sub>k</sub> = 0 &nbsp; mit &nbsp; δ<sub>ik</sub> = Σ∫ M<sub>i</sub>M<sub>k</sub>/EI dx${anyN() ? ' + Σ∫ N<sub>i</sub>N<sub>k</sub>/EA dx' : ''}</p>
   <div class="matc"><div class="mat"><span>${E ? 'EI<sub>c</sub>·' : ''}</span>${matHtml(Drows)}<span>·</span>${matHtml(xs.map((x, k) => [`X<sub>${k + 1}</sub>`]))}<span>+ ${E ? 'EI<sub>c</sub>·' : ''}</span>${matHtml(d0)}<span>=</span>${matHtml(xs.map(() => ['0']))}</div></div>`;
   if (o.matDeriv) s6 += `<h3>Herleitung der δ-Zahlen</h3>`;
   if (o.matDeriv) for (let i = 1; i <= xs.length; i++) for (let k = i; k <= xs.length; k++) s6 += `<p class="cap">${dName(i, k)} = ${fmt(res.D[i - 1][k - 1] * fac)} ${unitD(i - 1, k)}</p>` + contribTable(res.Dparts[i - 1][k - 1], i, k);
   if (o.matDeriv) for (let i = 1; i <= xs.length; i++) s6 += `<p class="cap">${dName(i, 0)} = ${fmt(res.d0[i - 1] * fac)} ${unitD(i - 1, 0)}</p>` + contribTable(res.d0parts[i - 1], i, 0);
   s6 += `<h3>Gleichungssystem</h3>` + xs.map((x, i) => `<div class="eqline">${xs.map((y, k) => `${k ? (res.D[i][k] < 0 ? ' − ' : ' + ') : (res.D[i][k] < 0 ? '−' : '')}${fmt(Math.abs(res.D[i][k] * fac))}·X<sub>${k + 1}</sub>`).join('')} ${res.d0[i] < 0 ? '−' : '+'} ${fmt(Math.abs(res.d0[i] * fac))} = 0</div>`).join('');
-  if (!res.X) { if (!o.mat) toc.pop(); body += (o.mat ? s6 : '') + `<p class="note">Die Flexibilitätsmatrix ist singulär – keine Lösung.</p>`; return fin(); }
+  if (!res.X) { if (!o.mat && lcI === 0) toc.pop(); body += (o.mat ? s6 : '') + `<p class="note">Die Flexibilitätsmatrix ist singulär – keine Lösung.</p>`; return fin(); }
   s6 += `<p class="fm"><b>${xs.map((x, k) => `X<sub>${k + 1}</sub> = ${fmt(res.X[k])} ${unitX(k)}`).join(' &nbsp;·&nbsp; ')}</b></p>`;
-  if (o.mat) body += s6; else toc.splice(toc.findIndex(t => t.id === 'mat'), 1);
+  if (o.mat) body += s6; else if (lcI === 0) toc.splice(toc.findIndex(t => t.id === 'mat'), 1);
+  }
   // 7 Endzustand
-  if (o.res || o.resVN || o.resTab) body += H2('res', '7 Endzustand') + `<p class="fm">M = M<sub>0</sub>${xs.map((x, k) => ` ${res.X[k] < 0 ? '−' : '+'} ${fmt(Math.abs(res.X[k]))}·M<sub>${k + 1}</sub>`).join('')}</p>`;
+  for (let lcI = 0; lcI < LCS.length; lcI++) { setLC(LCS[lcI]);
+  if (o.res || o.resVN || o.resTab) body += (lcI === 0 ? H2('res', '7 Endzustand') : '') + lcHead() + `<p class="fm">M = M<sub>0</sub>${xs.map((x, k) => ` ${res.X[k] < 0 ? '−' : '+'} ${fmt(Math.abs(res.X[k]))}·M<sub>${k + 1}</sub>`).join('')}</p>`;
   if (o.res) body += fig(snapshot(7, { M: true, N: false, V: false, def: false, R: true }), 'Endgültige Momentenlinie [kNm] und Lagerkräfte');
   if (o.resVN) body += `<div class="cols">${fig(snapshot(7, ONLY('V'), 1, 520, 370), 'Querkraftlinie V [kN]')}${fig(snapshot(7, ONLY('N'), 1, 520, 370), 'Normalkraftlinie N [kN]')}</div>`;
   if (o.resTab) body += `<h3>Momente [kNm]</h3>${memberTable(res.final.st, 'M')}<div class="cols"><div><h3>Querkräfte [kN]</h3>${memberTable(res.final.st, 'V')}</div><div><h3>Normalkräfte [kN]</h3>${memberTable(res.final.st, 'N')}</div></div>`;
   if (o.res || o.resTab) body += `<h3>Lagerkräfte</h3><table class="t"><tr><th>Knoten</th><th class="l">Lager</th><th>R<sub>x</sub> [kN]</th><th>R<sub>z</sub> [kN]</th><th>M [kNm]</th></tr>${res.reactions.map(r => { const nd = nodeById(r.nid); return `<tr><td>${r.nid}</td><td class="l">${SUPNAME[nd.support.type]}${nd.support.angle ? ` (α = ${fmt(nd.support.angle)}°)` : ''}</td><td>${fmt(r.Rx)}</td><td>${fmt(r.Rz)}</td><td>${nd.support.type === 'fix' ? fmt(r.M) : '–'}</td></tr>`; }).join('')}</table>
   <p class="kv">Wirkung des Lagers auf das Tragwerk: R<sub>x</sub> positiv nach rechts, R<sub>z</sub> positiv nach unten, M positiv im Uhrzeigersinn.</p>
   <p>Verformungskontrolle: ${res.check.map((v, k) => `δ<sub>${k + 1}</sub> = ${fmt(Math.abs(v * fac) < 1e-9 * Math.max(1, Math.abs(res.d0[k] * fac)) ? 0 : v * fac)}`).join(', ')} ✓</p>`;
+  }
   return fin();
 }
 const REP_ITEMS = [
@@ -2178,10 +2291,11 @@ function printReport() {
   const o = repOpts();
   openModal(`<h2>Ausdruckprotokoll</h2><p>Wählen Sie die Inhalte, die gedruckt werden sollen:</p>
   <div style="display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0">${REP_ITEMS.map(([k, t]) => `<label style="display:flex;gap:8px;align-items:center;${/^\d – |^[67] –/.test(t) ? 'padding-left:24px' : ''}"><input type="checkbox" data-rep="${k}"${o[k] ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>
+  ${model.loadCases.length > 1 ? `<h3>Lastfälle (für 4, 6 und 7)</h3><div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 8px">${model.loadCases.map(c => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-replc="${c.id}"${+c.id === +settings.lcCalc ? ' checked' : ''}><span>${esc(lcLabel(c.id))}</span></label>`).join('')}</div>` : ''}
   <div class="row">${ib('check', '<b>Alle auswählen</b>', 'repall')}${ib('x', '<b>Keine auswählen</b>', 'repnone')}<span style="flex:1"></span>${ib('print', '<b>Drucken</b>Protokoll drucken bzw. als PDF speichern', 'repgo')}</div>
   <p class="kv">${APP_CREDIT}</p>`);
 }
-function repCollect() { const o = {}; document.querySelectorAll('[data-rep]').forEach(c => o[c.dataset.rep] = c.checked); try { localStorage.setItem('kgv_rep', JSON.stringify(o)); } catch (e) { } return o; }
+function repCollect() { const o = {}; document.querySelectorAll('[data-rep]').forEach(c => o[c.dataset.rep] = c.checked); const lcs = Array.from(document.querySelectorAll('[data-replc]')).filter(c => c.checked).map(c => +c.dataset.replc); try { localStorage.setItem('kgv_rep', JSON.stringify(o)); } catch (e) { } o.lcs = lcs; return o; }
 function keepTogether(root) { // Überschrift nie allein am Seitenende: mit dem nächsten Inhaltsblock zusammenfassen
   const kids = Array.from(root.children); let i = 0;
   while (i < kids.length) {
