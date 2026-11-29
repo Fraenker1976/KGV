@@ -104,6 +104,9 @@ details summary{cursor:pointer;font-weight:600;font-size:13px}
 .big{font-size:18px;font-weight:700}
 .nowrap{white-space:nowrap}
 .xr{color:var(--x);font-weight:700}
+.dl{cursor:pointer;border-bottom:1.5px dotted #c2185b;padding:0 2px;border-radius:3px}
+.dl:hover{background:#fbe3ee}
+.dl.on{background:#f8c9dc;border-bottom-style:solid}
 input[type=checkbox]{width:16px;height:16px}
 a{color:#000}
 input,select{color:#000}
@@ -778,6 +781,7 @@ function invalidate(keepStep, noRecord) {
     if (step === 7 && !solvedOk()) step = 6;
   }
   if (curX > xs.length) curX = 1;
+  if (typeof sel6 !== 'undefined' && sel6 && (!res || !res.X || (sel6.i >= xs.length))) sel6 = null;
   saveLocal();
   render();
 }
@@ -1032,16 +1036,16 @@ function drawSystem(o2) {
   });
   return o;
 }
-function xSupportArrow(n, x, i, unit, ghost) {
+function xSupportArrow(n, x, i, unit, ghost, lbl) {
   const [X, Y] = toS(n.x, n.z); const s = n.support; const col = COL.x;
-  if (x.comp === 2) return arcArrow(X, Y, 22, true, col, ghost ? 1.4 : 2, -160) + txt(X - 26, Y - 22, sub('X', i) + (unit ? '=1' : ''), { fs: 12, col, bold: true });
+  if (x.comp === 2) return arcArrow(X, Y, 22, true, col, ghost ? 1.4 : 2, -160) + txt(X - 26, Y - 22, lbl || (sub('X', i) + (unit ? '=1' : '')), { fs: 12, col, bold: true, anchor: lbl ? 'end' : 'middle' });
   const d = KGV.supDir(s.angle || 0, x.comp);
   const T = [X - d[0] * 56, Y - d[1] * 56], P = [X - d[0] * 7, Y - d[1] * 7];
-  return arrow(T[0], T[1], P[0], P[1], col, ghost ? 1.4 : 2.2, 9) + txt(T[0] - d[0] * 10 + (Math.abs(d[0]) < .5 ? 14 : 0), T[1] - d[1] * 10, sub('X', i) + (unit ? '=1' : ''), { fs: 12, col, bold: true });
+  return arrow(T[0], T[1], P[0], P[1], col, ghost ? 1.4 : 2.2, 9) + txt(T[0] - d[0] * 10 + (Math.abs(d[0]) < .5 ? 14 : 0), T[1] - d[1] * 10, lbl || (sub('X', i) + (unit ? '=1' : '')), { fs: 12, col, bold: true, anchor: lbl && Math.abs(d[0]) > .5 ? (d[0] > 0 ? 'end' : 'start') : 'middle' });
 }
-function xPairDraw(i, unit) { if (unit === undefined) unit = true; // X_i = 1 als Kraftgrößenpaar
+function xPairDraw(i, unit, lbl) { if (unit === undefined) unit = true; // X_i = 1 als Kraftgrößenpaar
   const x = xs[i - 1]; if (!x) return '';
-  if (x.kind === 'sup') return xSupportArrow(nodeById(x.nid), x, i, true, false);
+  if (x.kind === 'sup') return xSupportArrow(nodeById(x.nid), x, i, unit, false, lbl);
   const m = memById(x.mid); const k = endReleases(m, x.end, true).findIndex(r => r.x === i); const hp = hingePos(m, x.end, Math.max(0, k)); const { H, u, g } = hp; const col = COL.x;
   const sEnd = x.end === 's' ? -1 : 1; let o = '';
   if (x.comp === 'M') {
@@ -1060,7 +1064,7 @@ function xPairDraw(i, unit) { if (unit === undefined) unit = true; // X_i = 1 al
       o += arrow(pm[0] - vm[0] * 32, pm[1] - vm[1] * 32, pm[0], pm[1], col, 2.2, 9) + arrow(pn[0] + vm[0] * 32, pn[1] + vm[1] * 32, pn[0], pn[1], col, 2.2, 9);
     }
   }
-  o += txt(H[0] - g.ez[0] * 30, H[1] - g.ez[1] * 30, sub('X', i) + (unit ? '=1' : ''), { fs: 12.5, col, bold: true });
+  o += txt(H[0] - g.ez[0] * 30, H[1] - g.ez[1] * 30, lbl || (sub('X', i) + (unit ? '=1' : '')), { fs: 12.5, col, bold: true });
   return o;
 }
 function arcArrowPart(H, r, midDeg, cw, col) {
@@ -1118,16 +1122,19 @@ function diagram(states, key, col, unit) {
   });
   return { svg: o + lab, max, sc };
 }
-function deformationSvg(sys, y, states, elastic, col, gapLabels) {
+function deformationSvg(sys, y, states, elastic, col, o2) {
+  o2 = o2 || {}; const F = o2.fac == null ? 1 : o2.fac;
   let max = 0; const data = [];
   model.members.forEach(m => {
     const st = states[m.id]; const n = Math.max(16, Math.round(st.L * view.s / 8)); const br = st.breaks; const xsP = [];
     for (let k = 0; k <= n; k++) xsP.push(st.L * k / n); br.forEach(b => xsP.push(b)); xsP.sort((a, b) => a - b);
-    const d = xsP.map(x => KGV.memberDisp(sys, y, st, engOpts(), x, elastic)); d.forEach(v => max = Math.max(max, Math.hypot(v[0], v[1]))); data.push({ m, xsP, d });
+    const d = xsP.map(x => { const v = KGV.memberDisp(sys, y, st, engOpts(), x, elastic); return [v[0] * F, v[1] * F]; }); d.forEach(v => max = Math.max(max, Math.hypot(v[0], v[1]))); data.push({ m, xsP, d });
   });
-  if (max < 1e-14) return { svg: '', max: 0 };
+  if (o2.measure) return { svg: '', max };
+  const mref = o2.fixedMax || max;
+  if (mref < 1e-14) return { svg: '', max: 0, sc: 0 };
   let ext = 1; if (model.nodes.length) { const xsN = model.nodes.map(n => n.x), zsN = model.nodes.map(n => n.z); ext = Math.max(Math.max(...xsN) - Math.min(...xsN), Math.max(...zsN) - Math.min(...zsN), 1); }
-  const sc = Math.min(70, 0.11 * ext * view.s) / max; let o = '';
+  const sc = Math.min(70, 0.11 * ext * view.s) / mref; let o = '';
   data.forEach(({ m, xsP, d }) => {
     const g = mGeoS(m); if (!elastic && Math.max(...d.map(v => Math.hypot(v[0], v[1]))) < 1e-6 * max) return;
     o += `<path d="M${xsP.map((x, k) => { const P = ptS(g, x); return `${f1(P[0] + d[k][0] * sc)} ${f1(P[1] + d[k][1] * sc)}`; }).join('L')}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"${elastic ? '' : ' stroke-dasharray="7 4"'}/>`;
@@ -1175,7 +1182,7 @@ function drawStr() {
       if (dp.V) o += diagram(S.st, 'V', COL.V).svg;
     }
   } else if (step === 6) {
-    o += drawSystem({ withX: true, xPairs: true }) + drawLoads(true);
+    if (sel6 && res && res.X !== undefined) o += draw6(sys); else o += drawSystem({ withX: true, xPairs: true }) + drawLoads(true);
   } else if (step === 7) {
     const dp = disp[7];
     o += drawSystem({ faded: dp.def }); o += drawLoads(true);
@@ -1194,6 +1201,39 @@ function drawStr() {
   if (tPend && mouseS) { const [X, Y] = mouseS; o += `<line x1="${f1(tPend.X)}" y1="${f1(tPend.Y)}" x2="${f1(X)}" y2="${f1(Y + 14)}" stroke="${COL.sel}" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${f1(X)}" cy="${f1(Y)}" r="13" fill="none" stroke="${COL.sel}" stroke-width="2.2"/><line x1="${f1(X - 22)}" y1="${f1(Y)}" x2="${f1(X + 22)}" y2="${f1(Y)}" stroke="${COL.sel}" stroke-width="1.5"/><line x1="${f1(X)}" y1="${f1(Y - 22)}" x2="${f1(X)}" y2="${f1(Y + 22)}" stroke="${COL.sel}" stroke-width="1.5"/>`; if (mouseW) o += txt(X + 18, Y - 18, `${fmt(mouseW[0], 3)} | ${fmt(mouseW[1], 3)}`, { fs: 11, anchor: 'start' }); }
   return o;
 }
+/* ---------- Schritt 6: angeklickte Verformungsgröße zeigen ---------- */
+let sel6 = null; // {t:'d', i, j} δ_ij · {t:'t', i, k} Term δ_ik·X_k (k=0: δ_i0) · {t:'s', i} Summe = 0
+function dLab(i, j, extra) { return (settings.mode === 'EI' ? `${sub('EI', 'c')}·` : '') + sub('δ', `${i + 1}${j}`) + (extra || ''); }
+function rowMax6(i, sys) { // gemeinsamer Maßstab für alle Anteile einer Gleichung
+  let mx = 0; const add = (y, st, f) => { const d = deformationSvg(sys, y, st, true, '', { fac: f, measure: true }); mx = Math.max(mx, d.max); };
+  add(res.defs[0].y, res.states[0].st, 1); xs.forEach((x, k) => add(res.defs[k + 1].y, res.states[k + 1].st, res.X[k])); return mx;
+}
+function draw6(sys) {
+  const S = sel6; const fac = dispFac(); let o = '';
+  if (S.t === 'd') {
+    const j = S.j, df = res.defs[j], st = res.states[j].st;
+    o += drawSystem({ withX: true, faded: true, noXlabel: true }); o += j === 0 ? drawLoads(false) : xPairDraw(j);
+    const d = deformationSvg(sys, df.y, st, true, COL.def); o += d.svg + gapVisuals(j, sys, df, st, d.sc, { only: S.i });
+    o += banner6(j === 0 ? `${j}-System (Lastzustand): ${dLab(S.i, 0)} = Verformung an Stelle ${S.i + 1} infolge der Lasten` : `${j}-System: ${dLab(S.i, j)} = Verformung an Stelle ${S.i + 1} infolge ${sub('X', j)} = 1`);
+  } else if (S.t === 't') {
+    const k = S.k, df = res.defs[k], st = res.states[k].st, F = k === 0 ? 1 : res.X[k - 1];
+    const mx = rowMax6(S.i, sys);
+    o += drawSystem({ withX: true, faded: true, noXlabel: true });
+    if (k === 0) o += drawLoads(false); else { o += xPairDraw(k, false, `${sub('X', k)} = ${fmt(res.X[k - 1], 4)} ${unitX(k - 1)}`); }
+    const d = deformationSvg(sys, df.y, st, true, COL.def, { fac: F, fixedMax: mx });
+    o += d.svg + gapVisuals(k, sys, df, st, d.sc, { only: S.i, fac: F, lab: (i, v) => k === 0 ? `${dLab(i, 0)} = ${fmt(v * fac, 4)} ${unitD(i, 0)}` : `${dLab(i, k)}·${sub('X', k)} = ${fmt(v * fac, 4)} ${unitD(i, 0)}` });
+    o += banner6(k === 0 ? `Anteil der Lasten an der Verformung an Stelle ${S.i + 1}: ${dLab(S.i, 0)}` : `Anteil von ${sub('X', k)} = ${fmt(res.X[k - 1], 4)} ${unitX(k - 1)} an der Verformung an Stelle ${S.i + 1}: ${dLab(S.i, k)}·${sub('X', k)}  (gleicher Maßstab wie die übrigen Anteile der Gleichung)`);
+  } else {
+    const mx = rowMax6(S.i, sys);
+    o += drawSystem({ withX: true, faded: true, noXlabel: true }) + drawLoads(false);
+    xs.forEach((x, k) => o += xPairDraw(k + 1, false, `${sub('X', k + 1)} = ${fmt(res.X[k], 4)} ${unitX(k)}`));
+    const d = deformationSvg(sys, res.finalDef.y, res.final.st, true, COL.def, { fixedMax: mx });
+    o += d.svg + gapVisuals(0, sys, res.finalDef, res.final.st, d.sc, { only: S.i, lab: i => `${settings.mode === 'EI' ? sub('EI', 'c') + '·' : ''}${sub('δ', i + 1)} = ${dLab(i, 0)} + ${xs.map((y, k) => `${dLab(i, k + 1)}·${sub('X', k + 1)}`).join(' + ')} = 0` });
+    o += banner6(`Überlagerung (wirkliches System): an Stelle ${S.i + 1} keine Klaffung – die Verträglichkeitsbedingung ist erfüllt`);
+  }
+  return o;
+}
+function banner6(t) { const [W] = svgSize(); return `<rect x="${f1(W / 2 - Math.min(W / 2 - 10, t.replace(/<[^>]+>/g, '').length * 3.5 + 14))}" y="48" width="${f1(Math.min(W - 20, t.replace(/<[^>]+>/g, '').length * 7 + 28))}" height="26" rx="6" fill="#fff" stroke="${COL.x}" stroke-width="1"/>` + txt(W / 2, 61, t, { fs: 12.5, bold: true }); }
 function mechSvg(modes, sys) {
   if (!modes || !modes.length) return '';
   const y = modes[0]; const zero = new Array(sys.U).fill(0); const st = {};
@@ -1222,19 +1262,21 @@ function dimLine(P1, P2, off, col) { // Bemaßung einer Strecke zwischen P1 und 
   else o += `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="1.6"/>` + arrow(A[0] - u[0] * 16, A[1] - u[1] * 16, A[0], A[1], col, 1.5, 6) + arrow(B[0] + u[0] * 16, B[1] + u[1] * 16, B[0], B[1], col, 1.5, 6);
   return { svg: o, mid: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], n };
 }
-function gapVisuals(si, sys, df, states, sc) {
+function gapVisuals(si, sys, df, states, sc, go) {
+  go = go || {}; const F = go.fac == null ? 1 : go.fac;
   let o = ''; const labs = []; const L = (x, y, t, anchor) => labs.push({ x, y, t, anchor: anchor || 'middle' }); const k = sc / view.s; const fac = dispFac(); const col = COL.x;
   xs.forEach((x, i) => {
-    const val = si === 0 ? res.d0[i] : res.D[i][si - 1], gp = df.gaps[i];
+    if (go.only != null && go.only !== i) return;
+    const val = (si === 0 ? res.d0[i] : res.D[i][si - 1]) * F, gp = df.gaps[i] * F;
     const name = settings.mode === 'EI' ? `${sub('EI', 'c')}·${sub('δ', `${i + 1}${si}`)}` : sub('δ', `${i + 1}${si}`);
-    const lab = `${name} = ${fmt(val * fac, 4)} ${unitD(i, si)}`;
+    const lab = go.lab ? go.lab(i, val) : `${name} = ${fmt(val * fac, 4)} ${unitD(i, si)}`;
     const small = Math.abs(gp) < 1e-9 * Math.max(1e-30, ...df.gaps.map(Math.abs), ...res.d0.map(Math.abs));
     if (x.kind === 'end') {
       const m = memById(x.mid), st = states[m.id], g = mGeoS(m), xe = x.end === 's' ? 0 : st.L;
-      const d = KGV.memberDisp(sys, df.y, st, engOpts(), xe, true); const P0 = x.end === 's' ? g.a : g.b;
+      const d0_ = KGV.memberDisp(sys, df.y, st, engOpts(), xe, true), d = [d0_[0] * F, d0_[1] * F]; const P0 = x.end === 's' ? g.a : g.b;
       const P = [P0[0] + d[0] * sc, P0[1] + d[1] * sc]; const u = x.end === 's' ? g.ex : [-g.ex[0], -g.ex[1]];
       if (x.comp === 'M') {
-        const phm = KGV.memberRot(sys, df.y, st, engOpts(), xe, true), phn = phm - gp;
+        const phm = KGV.memberRot(sys, df.y, st, engOpts(), xe, true) * F, phn = phm - gp;
         const tm = rotV(u, phm * k), tn = rotV(u, phn * k); const R = 46;
         o += `<line x1="${f1(P[0])}" y1="${f1(P[1])}" x2="${f1(P[0] + tm[0] * R * 1.25)}" y2="${f1(P[1] + tm[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4"/>`;
         o += `<line x1="${f1(P[0] - tn[0] * 18)}" y1="${f1(P[1] - tn[1] * 18)}" x2="${f1(P[0] + tn[0] * R * 1.25)}" y2="${f1(P[1] + tn[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="5 3"/>`;
@@ -1243,7 +1285,7 @@ function gapVisuals(si, sys, df, states, sc) {
         const Q = [P[0] + Math.cos(a.mid) * R * .55 - nz[0] * side * 0 + nz[0] * side * 22, P[1] + Math.sin(a.mid) * R * .55 + nz[1] * side * 22];
         L(Q[0], Q[1] - 4, lab + ' (Winkel)');
       } else {
-        const nr = sys.nodeRows[x.end === 's' ? m.n1 : m.n2]; const Pn = [P0[0] + df.y[nr.x] * sc, P0[1] + df.y[nr.z] * sc];
+        const nr = sys.nodeRows[x.end === 's' ? m.n1 : m.n2]; const Pn = [P0[0] + df.y[nr.x] * sc * F, P0[1] + df.y[nr.z] * sc * F];
         const v = x.comp === 'N' ? g.ex : g.ez; const Pm2 = [Pn[0] + v[0] * gp * sc, Pn[1] + v[1] * gp * sc];
         const dl = dimLine(Pn, Pm2, x.comp === 'N' ? -26 : 26, col); o += dl.svg;
         o += `<circle cx="${f1(Pn[0])}" cy="${f1(Pn[1])}" r="2.5" fill="${col}"/><circle cx="${f1(P[0])}" cy="${f1(P[1])}" r="2.5" fill="${col}"/>`;
@@ -1251,10 +1293,10 @@ function gapVisuals(si, sys, df, states, sc) {
       }
     } else {
       const n = nodeById(x.nid), P0 = toS(n.x, n.z), nr = sys.nodeRows[n.id];
-      const Pd = [P0[0] + df.y[nr.x] * sc, P0[1] + df.y[nr.z] * sc];
+      const Pd = [P0[0] + df.y[nr.x] * sc * F, P0[1] + df.y[nr.z] * sc * F];
       if (x.comp === 2) {
         const ms = model.members.filter(mm => mm.n1 === n.id || mm.n2 === n.id); const mm = ms[0]; const gg = mGeoS(mm); const u = mm.n1 === n.id ? gg.ex : [-gg.ex[0], -gg.ex[1]];
-        const ph = df.y[nr.p]; const t = rotV(u, ph * k); const R = 48;
+        const ph = df.y[nr.p] * F; const t = rotV(u, ph * k); const R = 48;
         o += `<line x1="${f1(Pd[0])}" y1="${f1(Pd[1])}" x2="${f1(Pd[0] + u[0] * R * 1.25)}" y2="${f1(Pd[1] + u[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="5 3"/><line x1="${f1(Pd[0])}" y1="${f1(Pd[1])}" x2="${f1(Pd[0] + t[0] * R * 1.25)}" y2="${f1(Pd[1] + t[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4"/>`;
         const a = angArc(Pd, u, t, R, col); o += a.svg;
         L(Pd[0] + Math.cos(a.mid) * (R + 22), Pd[1] + Math.sin(a.mid) * (R + 22), lab + ' (Winkel)', 'start');
@@ -1650,14 +1692,17 @@ function panel6() {
   <div class="formula" style="font-size:15px">δ<sub>ik</sub> = Σ ∫ M<sub>i</sub>·M<sub>k</sub> / EI dx${anyN() ? ' + Σ ∫ N<sub>i</sub>·N<sub>k</sub> / EA dx' : ''}</div>
   <div class="formula" style="font-size:15px">δ<sub>i0</sub> = Σ ∫ M<sub>i</sub>·M<sub>0</sub> / EI dx${anyN() ? ' + Σ ∫ N<sub>i</sub>·N<sub>0</sub> / EA dx' : ''}${hasT ? ' + Σ ∫ M<sub>i</sub>·α<sub>T</sub>·ΔT/h dx + Σ ∫ N<sub>i</sub>·α<sub>T</sub>·T<sub>N</sub> dx' : ''}</div>
   ${anyN() ? '' : '<span class="kv">Normal- und Querkraftverformungen werden vernachlässigt.</span>'} ${E ? `<br>Gerechnet wird mit <b>EI-fachen</b> Verformungen: alle Gleichungen werden mit EI<sub>c</sub> = ${fmt(settings.EIc)} kNm² multipliziert – die X<sub>i</sub> ändern sich dadurch nicht. Stäbe mit EI = k·EI<sub>c</sub> gehen mit dem Faktor 1/k ein.` : ''}</div>`;
+  h += `<div class="box info"><b>Interaktiv:</b> Klicken Sie auf eine δ-Zahl der Matrix, des Lastvektors oder der Herleitung – die Grafik zeigt die Verformungsfigur des zugehörigen Systems und die Verformungsgröße an der Stelle i als <b>Winkel</b> bzw. <b>Strecke</b>.${sel6 ? ` ${ib('x', '<b>Auswahl aufheben</b>Grundsystem zeigen', 'd6off', { sm: true })}` : ''}</div>`;
   // Matrix
-  const Drows = res.D.map(r => r.map(v => fmt(v * fac))); const d0 = res.d0.map(v => [fmt(v * fac)]); const Xr = xs.map((x, k) => [`X<sub>${k + 1}</sub>`]);
+  const on6 = (t, i, j) => sel6 && sel6.t === t && sel6.i === i && (t === 's' || (t === 'd' ? sel6.j === j : sel6.k === j)) ? ' on' : '';
+  const Drows = res.D.map((r, i) => r.map((v, k) => `<span class="dl${on6('d', i, k + 1)}" data-act="d6:${i}:${k + 1}" data-tip="${esc('<b>' + dName(i + 1, k + 1) + '</b>Verformung an Stelle ' + (i + 1) + ' infolge X<sub>' + (k + 1) + '</sub> = 1 – in der Grafik zeigen')}">${fmt(v * fac)}</span>`)); const d0 = res.d0.map((v, i) => [`<span class="dl${on6('d', i, 0)}" data-act="d6:${i}:0" data-tip="${esc('<b>' + dName(i + 1, 0) + '</b>Verformung an Stelle ' + (i + 1) + ' infolge der Lasten (0-System) – in der Grafik zeigen')}">${fmt(v * fac)}</span>`]); const Xr = xs.map((x, k) => [`X<sub>${k + 1}</sub>`]);
   h += `<h3>Flexibilitätsmatrix und Lastvektor</h3><div style="text-align:center"><div class="mat"><span>${E ? 'EI<sub>c</sub>·' : ''}</span>${matHtml(Drows)}<span>·</span>${matHtml(Xr)}<span>+ ${E ? 'EI<sub>c</sub>·' : ''}</span>${matHtml(d0)}<span>=</span>${matHtml(xs.map(() => ['0']))}</div></div>
   <p class="kv">Einheiten: ${xs.map((x, k) => `${dName(k + 1, 0)} [${unitD(k, 0)}]`).join(', ')}; ${xs.map((x, k) => `X<sub>${k + 1}</sub> [${unitX(k)}]`).join(', ')}. Die Matrix ist symmetrisch (Maxwell) und positiv definit.</p>`;
   h += `<h3>Herleitung der δ-Zahlen (Integration je Stab)</h3><p class="kv">Spalten „a | m | e“: Momentenordinaten am Stabanfang, in Stabmitte und am Stabende – zum Nachrechnen mit der Integraltafel (Koppeltafel) bzw. der Simpsonregel.</p>`;
-  for (let i = 1; i <= n; i++) for (let k = i; k <= n; k++) h += `<details><summary>${dName(i, k)}${i !== k ? ' = ' + dName(k, i) : ''} = ${fmt(res.D[i - 1][k - 1] * fac)} ${unitD(i - 1, k)}</summary>${contribTable(res.Dparts[i - 1][k - 1], i, k)}</details>`;
-  for (let i = 1; i <= n; i++) h += `<details><summary>${dName(i, 0)} = ${fmt(res.d0[i - 1] * fac)} ${unitD(i - 1, 0)}</summary>${contribTable(res.d0parts[i - 1], i, 0)}</details>`;
-  h += `<h3>Gleichungssystem</h3>` + xs.map((x, i) => `<div class="eqline">${xs.map((y, k) => `${k ? (res.D[i][k] * fac < 0 ? ' − ' : ' + ') : (res.D[i][k] * fac < 0 ? '−' : '')}${fmt(Math.abs(res.D[i][k] * fac))}·X<sub>${k + 1}</sub>`).join('')} ${res.d0[i] * fac < 0 ? '−' : '+'} ${fmt(Math.abs(res.d0[i] * fac))} = 0</div>`).join('');
+  for (let i = 1; i <= n; i++) for (let k = i; k <= n; k++) h += `<details><summary><span class="dl${on6('d', i - 1, k)}" data-act="d6:${i - 1}:${k}" data-tip="<b>In der Grafik zeigen</b>">${dName(i, k)}</span>${i !== k ? ' = ' + dName(k, i) : ''} = ${fmt(res.D[i - 1][k - 1] * fac)} ${unitD(i - 1, k)}</summary>${contribTable(res.Dparts[i - 1][k - 1], i, k)}</details>`;
+  for (let i = 1; i <= n; i++) h += `<details><summary><span class="dl${on6('d', i - 1, 0)}" data-act="d6:${i - 1}:0" data-tip="<b>In der Grafik zeigen</b>">${dName(i, 0)}</span> = ${fmt(res.d0[i - 1] * fac)} ${unitD(i - 1, 0)}</summary>${contribTable(res.d0parts[i - 1], i, 0)}</details>`;
+  const T = (t, i, k, html, tip) => res.X ? `<span class="dl${on6(t, i, k)}" data-act="${t === 's' ? 'd6s:' + i : 'd6t:' + i + ':' + k}" data-tip="${esc(tip)}">${html}</span>` : html;
+  h += `<h3>Gleichungssystem</h3>` + (res.X ? `<p class="kv">Klicken Sie auf einen Term: Die Grafik zeigt den jeweiligen Verformungsanteil an der Stelle i mit dem <b>wirklichen</b> X<sub>k</sub> – alle Anteile einer Zeile im selben Maßstab. „= 0“ zeigt die Überlagerung.</p>` : '') + xs.map((x, i) => `<div class="eqline">${xs.map((y, k) => `${k ? (res.D[i][k] * fac < 0 ? ' − ' : ' + ') : (res.D[i][k] * fac < 0 ? '−' : '')}${T('t', i, k + 1, `${fmt(Math.abs(res.D[i][k] * fac))}·X<sub>${k + 1}</sub>`, `<b>${dName(i + 1, k + 1)}·X<sub>${k + 1}</sub></b>Anteil von X<sub>${k + 1}</sub> an der Verformung an Stelle ${i + 1}`)}`).join('')} ${res.d0[i] * fac < 0 ? '−' : '+'} ${T('t', i, 0, fmt(Math.abs(res.d0[i] * fac)), `<b>${dName(i + 1, 0)}</b>Anteil der Lasten an der Verformung an Stelle ${i + 1}`)} ${T('s', i, 0, '= 0', `<b>Summe</b>Überlagerung aller Anteile: an Stelle ${i + 1} keine Klaffung`)}</div>`).join('');
   if (!res.X) {
     h += `<div class="box errb"><b>Die Flexibilitätsmatrix ist singulär.</b> Mindestens eine Unbekannte erzeugt keine Biegeverformung (z. B. eine Längskraft in einem geraden Träger, wenn Normalkraftverformungen vernachlässigt werden). Aktivieren Sie in Schritt 1 „N-Verformungen berücksichtigen“ oder wählen Sie ein anderes Grundsystem.</div>`;
   } else {
@@ -1816,6 +1861,10 @@ function doAct(a, ev) {
     case 'qsdel': { const q = secById(qsEdit); if (model.members.some(m => m.sec === q.id) || model.sections.length < 2) return; model.sections = model.sections.filter(s => s !== q); if (settings.EIcSec === q.id) settings.EIcSec = ''; invalidate(true); qsModal(model.sections[0].id); return; }
     case 'matnew': { const q = secById(qsEdit); const w = matById(q.mat); const id = 'W' + (model.nextMat++); model.materials.push(Object.assign({}, w, { id, name: w.name + ' (Kopie)' })); q.mat = id; invalidate(true); qsModal(); return; }
     case 'matdel': { const q = secById(qsEdit); const w = matById(q.mat); if (model.sections.some(s => s.mat === w.id && s.id !== q.id) || model.materials.length < 2) return; model.materials = model.materials.filter(m => m !== w); q.mat = model.materials[0].id; invalidate(true); qsModal(); return; }
+    case 'd6': ev && ev.preventDefault && ev.preventDefault(); sel6 = { t: 'd', i: +p1, j: +p2 }; renderPanel(); draw(); return;
+    case 'd6t': if (!res.X) return; sel6 = { t: 't', i: +p1, k: +p2 }; renderPanel(); draw(); return;
+    case 'd6s': if (!res.X) return; sel6 = { t: 's', i: +p1 }; renderPanel(); draw(); return;
+    case 'd6off': sel6 = null; renderPanel(); draw(); return;
     case 'undo': undo(); return;
     case 'redo': redo(); return;
     case 'delsup': { const n = nodeById(+p1); n.support = null; xs = xs.filter(x => !(x.kind === 'sup' && x.nid === n.id)); hidePop(); invalidate(); return; }
@@ -1863,7 +1912,7 @@ function doAct(a, ev) {
   }
 }
 function confirmAction(t) { return !model.members.length || window.confirm(t); }
-function goStep(s) { if (!stepAllowed(s)) return; step = s; sel = null; drawStart = null; hidePop(); tool = s === 1 ? 'select' : s === 3 ? 'xM' : 'pan'; if (s === 5 && curX > xs.length) curX = 1; render(); }
+function goStep(s) { if (!stepAllowed(s)) return; step = s; sel6 = null; sel = null; drawStart = null; hidePop(); tool = s === 1 ? 'select' : s === 3 ? 'xM' : 'pan'; if (s === 5 && curX > xs.length) curX = 1; render(); }
 let lastWide = false;
 function applyScale() { ['panel', 'tip', 'modalin'].forEach(id => { const e = $(id); if (e) e.style.zoom = uiScale; }); const st = $('status'); if (st) st.style.fontSize = (12 * uiScale) + 'px'; const pj = $('projIn'); if (pj) pj.style.fontSize = (12.5 * uiScale) + 'px'; }
 function render() { document.body.classList.toggle('touch', touchMode); const pj = $('projIn'); if (pj && document.activeElement !== pj) pj.value = model.project || ''; renderSteps(); renderTools(); renderPanel(); updHint(); const w = document.body.classList.contains('wide'); if (w !== lastWide) { lastWide = w; fitView(); } draw(); }
