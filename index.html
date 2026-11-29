@@ -1018,8 +1018,8 @@ function drawLoads(faded) {
         o += arrow(T[0], T[1], P[0] - d[0] * s * 2, P[1] - d[1] * s * 2, col, 2, 9);
         o += txt(T[0] - d[0] * s * 4 + 7, T[1] - d[1] * s * 4 + (Math.abs(d[1]) > .5 ? 8 : -8), `${tag(l.lc)}${fmt(Math.abs(+l.P), 3)} kN`, { fs: 11, col, anchor: 'start' });
       } else if (l.type === 'T') {
-        const P = ptS(g, g.Lw / 2); const off = -22;
-        const parts = []; if (+l.TN) parts.push(`T<tspan baseline-shift="sub" font-size="75%">N</tspan>=${fmt(+l.TN, 3)} K`); if (+l.dT) parts.push(`ΔT=${fmt(+l.dT, 3)} K`);
+        const P = ptS(g, g.Lw * 0.25); const off = 34;
+        const To = +l.TN - (+l.dT) / 2, Tu = +l.TN + (+l.dT) / 2; const parts = [`T<tspan baseline-shift="sub" font-size="75%">o</tspan>=${fmt(To, 3)} K`, `T<tspan baseline-shift="sub" font-size="75%">u</tspan>=${fmt(Tu, 3)} K`];
         o += txt(P[0] + g.ez[0] * off, P[1] + g.ez[1] * off - 2, '🌡 ' + tag(l.lc) + parts.join(', '), { fs: 11, col: faded ? COL.faded : '#d35400' });
       }
     });
@@ -1479,7 +1479,7 @@ function renderSteps() {
   $('steps').innerHTML = STEPS.map((s, i) => `${i ? '<span class="sep">›</span>' : ''}<button data-step="${i + 1}" class="${step === i + 1 ? 'on' : ''}${stepAllowed(i + 1) && i + 1 < step ? ' done' : ''}" data-tip="${esc(s.tip)}"${stepAllowed(i + 1) ? '' : ' disabled'}>${icon(s.ic)}<small>${i + 1} ${s.t}</small></button>`).join('');
   $('filebar').innerHTML = ib('undo', `<b>Rückgängig</b>Letzte Änderung zurücknehmen (Strg+Z)${undoStack.length ? '' : ' – nichts vorhanden'}`, 'undo', { dis: !undoStack.length }) + ib('redo', `<b>Wiederherstellen</b>Zurückgenommene Änderung wiederholen (Strg+Y)${redoStack.length ? '' : ' – nichts vorhanden'}`, 'redo', { dis: !redoStack.length }) + '<span style="width:8px"></span>' + ib('new', '<b>Neu</b>Leeres System beginnen', 'new') + ib('open', '<b>Öffnen</b>Gespeichertes System (.json) laden', 'open') + ib('save', `<b>Speichern</b>${fileHandle ? 'In „' + esc(fileName) + '“ speichern' : 'System und Grundsystem als .json speichern'}`, 'save') + ib('saveAs', '<b>Speichern unter …</b>Unter neuem Dateinamen / an anderem Ort speichern', 'saveAs') + ib('book', '<b>Beispiele</b>Vorbereitete Übungssysteme laden', 'examples') + ib('report', '<b>Ausdruckprotokoll</b>Vollständiger Rechengang mit allen Grafiken und Tabellen zum Drucken bzw. als PDF', 'report') + ib('fontDown', `<b>Schrift verkleinern</b>aktuell ${Math.round(uiScale * 100)} %`, 'fontDown', { dis: uiScale <= 0.71 }) + ib('fontUp', `<b>Schrift vergrößern</b>aktuell ${Math.round(uiScale * 100)} % – betrifft Erläuterungen, Dialoge und Beschriftungen der Grafik`, 'fontUp', { dis: uiScale >= 1.79 }) + ib('touch', `<b>Fingereingabe ${touchMode ? 'ausschalten' : 'einschalten'}</b>Für Tablet/Touchscreen: größere Schaltflächen, Fadenkreuz über dem Finger (Punkt wird beim Loslassen gesetzt), Zoomen und Verschieben mit zwei Fingern.`, 'touch', { on: touchMode }) + ib('help', '<b>Hilfe</b>Bedienung, Vorzeichen und Symbole', 'help');
 }
-function setTool(t) { tool = t; drawStart = null; hidePop(); renderTools(); updHint(); draw(); if (t === 'member' && step === 1) secPickPopup(); }
+function setTool(t) { tool = t; drawStart = null; hidePop(); renderTools(); updHint(); draw(); if (t === 'member' && step === 1) secPickPopup(); if (step === 1) renderPanel(); }
 function renderTools() {
   let h = '';
   const T = (n, tip, t) => ib(n, tip, 'tool:' + t, { on: tool === t });
@@ -1488,7 +1488,7 @@ function renderTools() {
     h += `<div class="grp">${ib('qs', '<b>Querschnitte und Material</b>Querschnitte (A, I, h) und Material (E, ν, α<sub>T</sub>) definieren und ändern; Steifigkeiten EA und EI je Querschnitt.', 'qsopen')}${T('member', '<b>Stab zeichnen</b>Zuerst in der Auswahlbox den Querschnitt wählen, dann Anfangs- und Endpunkt im Raster anklicken. Die Zeichenrichtung legt die lokale x-Achse und die gestrichelte Faser (rechts in Stabrichtung) fest. Esc / rechte Maustaste beendet.', 'member')}</div>`;
     h += `<div class="grp">${T('fix', '<b>Einspannung</b>3-wertig (H, V, M). Klick auf einen Knoten setzt das Lager und öffnet den Dialog für den Lagerdrehwinkel (Standard 0°).', 'fix')}${T('pin', '<b>Festes Gelenklager</b>2-wertig (H, V). Klick auf einen Knoten setzt das Lager und öffnet den Winkeldialog.', 'pin')}${T('roller', '<b>Verschiebliches Lager</b>1-wertig (Kraft senkrecht zur Gleitebene). Klick auf einen Knoten setzt das Lager und öffnet den Winkeldialog.', 'roller')}</div>`;
     h += `<div class="grp">${T('editMem', '<b>Stab ändern</b>Stab anklicken: Gelenke am Stabanfang und -ende (N-, V-, M-Gelenk) per Checkbox wählen, dazu Querschnitt und Stabrichtung.', 'editMem')}${T('editNode', '<b>Knoten ändern</b>Knoten anklicken: Koordinaten x und z eingeben – angeschlossene Stäbe folgen.', 'editNode')}</div>`;
-    h += `<div class="grp">${T('nodeLoad', '<b>Knotenlast</b>Knoten anklicken: Einzelkräfte F<sub>x</sub>, F<sub>z</sub> und Moment M eingeben.', 'nodeLoad')}${T('qload', '<b>Trapezlast</b>Stab anklicken: Streckenlast q<sub>a</sub> … q<sub>e</sub> (auch Teilbereich, verschiedene Richtungen).', 'qload')}${T('pload', '<b>Einzellast im Stab</b>Stab anklicken: Last P an der Stelle x = a.', 'pload')}${T('temp', '<b>Temperatur</b>Stab anklicken: gleichmäßige Änderung T<sub>N</sub> und Temperaturdifferenz ΔT = T<sub>u</sub> − T<sub>o</sub> (benötigt Querschnittshöhe h).', 'temp')}</div>`;
+    h += `<div class="grp">${T('nodeLoad', '<b>Knotenlast</b>Erst im Dialog Lastfall und Werte (F<sub>x</sub>, F<sub>z</sub>, M) eingeben, dann Knoten anklicken.', 'nodeLoad')}${T('qload', '<b>Trapezlast</b>Erst im Dialog Lastfall, Richtung und q<sub>a</sub> … q<sub>e</sub> eingeben, dann Stab(e) anklicken.', 'qload')}${T('pload', '<b>Einzellast im Stab</b>Erst im Dialog Lastfall, Richtung, P und Stelle a eingeben, dann Stab(e) anklicken.', 'pload')}${T('temp', '<b>Temperatur</b>Erst im Dialog Lastfall und die Temperaturänderungen T<sub>o</sub> und T<sub>u</sub> eingeben, dann Stab(e) anklicken. T<sub>N</sub> und ΔT werden berechnet.', 'temp')}</div>`;
     h += `<div class="grp">${ib('trash', '<b>Löschen</b>Knoten, Stab, Lager oder Last anklicken. Sind Lager bzw. Lasten vorhanden, erscheint eine Auswahl, was gelöscht werden soll.', 'tool:trash', { on: tool === 'trash', cls: 'danger' })}${ib('trashAll', '<b>Alles löschen</b>Alle Knoten, Stäbe, Lager, Gelenke, Lasten sowie die angelegten Querschnitte und Materialien entfernen (Standardquerschnitte IPE 300 und IPE 600 werden wieder angelegt).', 'clearAll', { cls: 'danger' })}</div>`;
   } else if (step === 3) {
     h += `<div class="grp">${T('xsup', '<b>Lagerbindung lösen</b>Lager anklicken und die Lagerreaktion wählen, die als X<sub>i</sub> eingeführt wird.', 'xsup')}${T('xM', '<b>Momentengelenk einfügen</b>Nahe am Stabende klicken: Biegemoment wird zur Unbekannten X<sub>i</sub>.', 'xM')}${T('xV', '<b>Querkraftgelenk einfügen</b>Querkraft am Stabende wird zur Unbekannten X<sub>i</sub>.', 'xV')}${T('xN', '<b>Normalkraftgelenk einfügen</b>Normalkraft am Stabende wird zur Unbekannten X<sub>i</sub>.', 'xN')}</div>`;
@@ -1517,7 +1517,7 @@ function updHint() {
     fix: 'Knoten anklicken: Einspannung setzen – Winkel im Dialog eingeben.', pin: 'Knoten anklicken: Festes Gelenklager setzen – Winkel im Dialog eingeben.', roller: 'Knoten anklicken: Verschiebliches Lager setzen – Winkel im Dialog eingeben.',
     editMem: 'Stab anklicken: Gelenke am Anfang/Ende per Checkbox wählen.', editNode: 'Knoten anklicken: Koordinaten ändern.',
     hingeM: 'Stab nahe am Anfang/Ende anklicken: Momentengelenk ein/aus.', hingeV: 'Stab nahe am Anfang/Ende anklicken: Querkraftgelenk ein/aus.', hingeN: 'Stab nahe am Anfang/Ende anklicken: Normalkraftgelenk ein/aus.',
-    nodeLoad: 'Knoten anklicken: Knotenlast im Dialog eingeben (Lastfall wählbar). Esc oder Klick ins Leere schließt.', qload: 'Stab anklicken: Trapezlast im Dialog eingeben – Esc oder Klick ins Leere schließt.', pload: 'Stab anklicken: Einzellast im Dialog eingeben – Esc oder Klick ins Leere schließt.', temp: 'Stab anklicken: Temperaturlast im Dialog eingeben – Esc oder Klick ins Leere schließt.', trash: 'Knoten, Stab, Lager oder Last anklicken zum Löschen.',
+    nodeLoad: 'Werte im Dialog eingeben, dann Knoten anklicken – Esc oder ✓ beendet.', qload: 'Werte im Dialog eingeben, dann Stab anklicken – Esc oder ✓ beendet.', pload: 'Werte im Dialog eingeben, dann Stab anklicken – Esc oder ✓ beendet.', temp: 'T_o und T_u im Dialog eingeben, dann Stab anklicken – Esc oder ✓ beendet.', trash: 'Knoten, Stab, Lager oder Last anklicken zum Löschen.',
     xsup: 'Lager anklicken und Lagerreaktion als Xᵢ wählen.', xM: 'Stab nahe am Ende anklicken: Momentengelenk → Xᵢ = Biegemoment.', xV: 'Stab nahe am Ende anklicken: Querkraftgelenk → Xᵢ = Querkraft.', xN: 'Stab nahe am Ende anklicken: Normalkraftgelenk → Xᵢ = Normalkraft.'
   };
   $('hint').textContent = (step === 1 || step === 3) ? (H[tool] || '') : step === 2 ? 'Zählen Sie Lagerreaktionen, Verbindungskräfte und Scheiben.' : '';
@@ -1529,6 +1529,7 @@ function renderPanel() {
   document.body.classList.toggle('wide', step === 6 || step === 7);
   if (step === 1) h = panel1(); else if (step === 2) h = panel2(); else if (step === 3) h = panel3(); else if (step === 4) h = panel4(); else if (step === 5) h = panel5(); else if (step === 6) h = panel6(); else h = panel7();
   $('panel').innerHTML = h;
+  if (step === 1 && ['nodeLoad', 'qload', 'pload', 'temp'].includes(tool)) draftWire();
   const gi = $('gridIn'); if (gi) gi.addEventListener('input', () => { const v = Math.max(0.05, Math.round(num(gi.value) / 0.05) * 0.05); if (isFinite(v) && v > 0) { settings.grid = +v.toFixed(2); saveLocal(); draw(); } });
   $('panel').querySelectorAll('[data-bind]').forEach(el => {
     const fn = binds[+el.dataset.bind];
@@ -1541,6 +1542,7 @@ function navBtns(prev, next, nextTip) {
 function warnList() { return an && an.sys.warnings.length ? `<div class="box warnb">${an.sys.warnings.join('<br>')}</div>` : ''; }
 
 function panel1() {
+  if (['nodeLoad', 'qload', 'pload', 'temp'].includes(tool)) return draftHtml();
   if (sel && sel.kind === 'node' && nodeById(sel.id)) return nodePanel(nodeById(sel.id));
   if (sel && sel.kind === 'member' && memById(sel.id)) return memberPanel(memById(sel.id));
   let h = `<h2>1 · System eingeben</h2>
@@ -1584,6 +1586,17 @@ function secInfo(q, m) {
   const w = matById(q.mat); const EI = secEI(q);
   return `<table class="t"><tr><td class="l">Material</td><td class="l">${q.custom ? 'Steifigkeiten selbst definiert' : esc(w.name)}</td></tr><tr><td class="l">EA</td><td class="l">${q.withN ? fmt(secEA(q)) + ' kN' : '∞ (N-Verformungen vernachlässigt)'}</td></tr><tr><td class="l">EI</td><td class="l">${fmt(EI)} kNm²${m ? ` → EI/EI<sub>c</sub> = ${fmt(EI / settings.EIc)}` : ''}</td></tr><tr><td class="l">h · α<sub>T</sub></td><td class="l">${fmt(q.h)} cm · ${fmt(w.alphaT)} 1/K</td></tr></table>`;
 }
+function setT(l, To, Tu) { l.TN = +(((To + Tu) / 2).toFixed(6)); l.dT = +((Tu - To).toFixed(6)); }
+function tempSketch(To, Tu, hcm, aT) { // Skizze: Stababschnitt mit T_o oben, T_u an der gestrichelten Faser
+  const TN = (To + Tu) / 2, dT = Tu - To; const kap = hcm ? aT * dT / (hcm / 100) : 0;
+  return `<div style="display:flex;gap:10px;align-items:center;margin:6px 0"><svg viewBox="0 0 150 74" style="width:150px;height:74px;flex:none">
+  <rect x="10" y="20" width="110" height="30" fill="#fdebd0" stroke="#000" stroke-width="1.4"/><line x1="10" y1="45" x2="120" y2="45" stroke="#000" stroke-dasharray="5 3"/>
+  <text x="65" y="14" font-size="11" text-anchor="middle">T<tspan baseline-shift="sub" font-size="8">o</tspan> = ${fmt(To, 3)} K</text>
+  <text x="65" y="66" font-size="11" text-anchor="middle">T<tspan baseline-shift="sub" font-size="8">u</tspan> = ${fmt(Tu, 3)} K</text>
+  <line x1="128" y1="20" x2="128" y2="50" stroke="#000"/><path d="M125 23l3-3 3 3M125 47l3 3 3-3" fill="none" stroke="#000"/><text x="133" y="39" font-size="10">h</text>
+  <path d="M2 35h14" stroke="#000"/><path d="M13 32l3 3-3 3" fill="none" stroke="#000"/><text x="4" y="31" font-size="9">x</text></svg>
+  <div class="kv" style="line-height:1.5">T<sub>N</sub> = (T<sub>o</sub> + T<sub>u</sub>)/2 = <b>${fmt(TN, 4)} K</b><br>ΔT = T<sub>u</sub> − T<sub>o</sub> = <b>${fmt(dT, 4)} K</b>${hcm ? `<br>h = ${fmt(hcm)} cm → κ<sub>T</sub> = α<sub>T</sub>·ΔT/h = ${fmt(kap, 3)} 1/m` : ''}</div></div>`;
+}
 function lcOpts() { const o = {}; model.loadCases.forEach(c => o[c.id] = lcLabel(c.id)); return o; }
 function lcCount(id) { let k = 0; model.nodes.forEach(n => (n.nl || []).forEach(e => { if (+e.lc === +id) k++; })); model.members.forEach(m => m.loads.forEach(l => { if (+l.lc === +id) k++; })); return k; }
 function lcManager() {
@@ -1620,9 +1633,10 @@ function memberPanel(m) {
     else if (l.type === 'P') h += `<div class="loadcard"><div class="hd">${icon('pload').replace('<svg', '<svg style="width:18px;height:18px"')} Einzellast ${del}</div><div class="fld">${lcs}
       ${selc('Richtung', l.dir, DIRP, v => l.dir = v, { full: true })}${inp('P [kN]', l.P, v => l.P = num(v))}${inp('Stelle x = a [m]', l.a, v => l.a = Math.min(L, Math.max(0, num(v))))}</div></div>`;
     else h += `<div class="loadcard"><div class="hd">${icon('temp').replace('<svg', '<svg style="width:18px;height:18px"')} Temperatur ${del}</div><div class="fld">${lcs}
-      ${inp('T<sub>N</sub> [K] gleichmäßig', l.TN, v => l.TN = num(v), { tip: 'Gleichmäßige Temperaturänderung in der Schwerachse → Dehnung ε = α<sub>T</sub>·T<sub>N</sub>' })}
-      ${inp('ΔT = T<sub>u</sub> − T<sub>o</sub> [K]', l.dT, v => l.dT = num(v), { tip: 'T<sub>u</sub>: Temperatur an der gestrichelten Faser, T<sub>o</sub>: gegenüberliegende Seite → Krümmung κ = α<sub>T</sub>·ΔT/h' })}</div>
-      <p class="kv">h = ${fmt(+m.h)} m, α<sub>T</sub> = ${fmt(+m.alphaT)} 1/K → κ<sub>T</sub> = ${fmt((+m.alphaT) * (+l.dT || 0) / (+m.h))} 1/m</p></div>`;
+      ${inp('T<sub>o</sub> [K] (Gegenseite)', +l.TN - (+l.dT) / 2, v => { const Tu = +l.TN + (+l.dT) / 2; setT(l, num(v), Tu); }, { tip: 'Temperaturänderung an der Seite gegenüber der gestrichelten Faser' })}
+      ${inp('T<sub>u</sub> [K] (gestrichelte Faser)', +l.TN + (+l.dT) / 2, v => { const To = +l.TN - (+l.dT) / 2; setT(l, To, num(v)); }, { tip: 'Temperaturänderung an der gestrichelten Faser' })}</div>
+      ${tempSketch(+l.TN - (+l.dT) / 2, +l.TN + (+l.dT) / 2, +m.h * 100, +m.alphaT)}
+      </div>`;
   });
   h += `<div class="row">${ib('qload', '<b>Trapezlast hinzufügen</b>', 'addq:' + m.id)}${ib('pload', '<b>Einzellast hinzufügen</b>', 'addp:' + m.id)}${ib('temp', '<b>Temperaturlast hinzufügen</b>', 'addt:' + m.id)}</div>`;
   return h;
@@ -1882,7 +1896,7 @@ function qsModal(id) {
   $('qsC').addEventListener('change', () => { if ($('qsC').checked) { q.custom = false; q.EIu = +secEI(q).toPrecision(6); q.EAu = +secEA(q).toPrecision(6); q.custom = true; } else q.custom = false; upd(); });
 }
 const PIN = 'style="width:84px;font:inherit;padding:3px 5px;border:1px solid #d9dde5;border-radius:6px"';
-function popField(lab, key, val, o) { return `<label style="display:flex;flex-direction:column;font-size:11.5px;gap:1px">${lab}<input data-lp="${key}" value="${val === '' || val == null ? '' : String(val).replace('.', ',')}" ${o || ''} ${PIN}></label>`; }
+function popField(lab, key, val, o) { return `<label style="display:flex;flex-direction:column;font-size:11.5px;gap:1px"><span>${lab}</span><input data-lp="${key}" value="${val === '' || val == null ? '' : String(val).replace('.', ',')}" ${o || ''} ${PIN}></label>`; }
 function popSel(key, val, opts) { return `<select data-lp="${key}" style="font:inherit;padding:3px 5px;border:1px solid #d9dde5;border-radius:6px;max-width:250px">${Object.entries(opts).map(([k, v]) => `<option value="${k}"${String(k) === String(val) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`; }
 function popButtons(delAct) { return `<div class="bts" style="margin-top:6px">${ib('check', '<b>Fertig</b>Dialog schließen (auch Esc oder Klick ins Leere)', 'lpok', { sm: true })}${ib('trash', '<b>Last löschen</b>', delAct, { sm: true, cls: 'danger' })}</div>`; }
 function wirePop(obj, after) {
@@ -1892,6 +1906,49 @@ function wirePop(obj, after) {
     el.addEventListener('change', fn); el.addEventListener('keydown', e => { if (e.key === 'Enter') { el.blur(); } if (e.key === 'Escape') { hidePop(); } e.stopPropagation(); });
   });
   const f = $('pop').querySelector('input[data-lp]'); if (f) setTimeout(() => { f.focus(); f.select(); }, 0);
+}
+let lastApplied = '';
+function draftOf(t) {
+  settings.draft = settings.draft || {}; const D = settings.draft;
+  if (!D.nodeLoad) D.nodeLoad = { Fx: 0, Fz: 10, M: 0 };
+  if (!D.qload) D.qload = { dir: 'gz', qa: 10, qb: 10, a: 0, b: '' };
+  if (!D.pload) D.pload = { dir: 'gz', P: 20, a: '' };
+  if (!D.temp) D.temp = { To: 0, Tu: 20 };
+  return D[t];
+}
+function draftPopup() { renderPanel(); }
+function draftHtml() {
+  const t = tool, d = draftOf(t);
+  const T = { nodeLoad: 'Knotenlast', qload: 'Trapezlast', pload: 'Einzellast im Stab', temp: 'Temperaturlast' }[t];
+  const tgt = t === 'nodeLoad' ? 'Knoten' : 'Stab';
+  let f = '';
+  if (t === 'nodeLoad') f = `<div class="row" style="gap:6px">${popField('F<sub>x</sub> [kN] →', 'Fx', d.Fx)}${popField('F<sub>z</sub> [kN] ↓', 'Fz', d.Fz)}${popField('M [kNm] ↻', 'M', d.M)}</div>`;
+  else if (t === 'qload') f = `<div class="row" style="margin:2px 0">${popSel('dir', d.dir, DIRQ)}</div><div class="row" style="gap:6px">${popField('q<sub>a</sub> [kN/m]', 'qa', d.qa)}${popField('q<sub>e</sub> [kN/m]', 'qb', d.qb)}</div><div class="row" style="gap:6px">${popField('von a [m]', 'a', d.a)}${popField('bis b [m]', 'b', d.b, 'placeholder="L (ganzer Stab)"')}</div>`;
+  else if (t === 'pload') f = `<div class="row" style="margin:2px 0">${popSel('dir', d.dir, DIRP)}</div><div class="row" style="gap:6px">${popField('P [kN]', 'P', d.P)}${popField('bei x = a [m]', 'a', d.a, 'placeholder="Stabmitte"')}</div>`;
+  else f = `<div class="row" style="gap:6px">${popField('T<sub>o</sub> [K] (Gegenseite)', 'To', d.To)}${popField('T<sub>u</sub> [K] (gestr. Faser)', 'Tu', d.Tu)}</div>${tempSketch(+d.To, +d.Tu, 0, 0)}<div class="kv" style="max-width:300px">Temperaturänderung gegenüber dem Aufstellzustand. T<sub>u</sub> wirkt an der gestrichelten Faser; h und α<sub>T</sub> kommen aus dem Querschnitt des Stabes.</div>`;
+  return `<h2>${icon(t).replace('<svg', '<svg style="width:20px;height:20px;vertical-align:-4px"')} ${T} eingeben</h2><div class="row" style="margin:2px 0">Lastfall ${popSel('lc', settings.lcNew, lcOpts())}</div>${f}
+  <div class="box info" style="margin:6px 0 2px;padding:5px 8px">➜ Jetzt <b>${tgt}</b> in der Zeichnung anklicken – die Last wird mit diesen Werten aufgebracht. Weitere ${tgt === 'Knoten' ? 'Knoten' : 'Stäbe'} können nacheinander belegt werden.${lastApplied ? `<br><span style="color:#1d8a4e">✓ ${lastApplied}</span>` : ''}</div>
+  <div class="bts" style="margin-top:4px">${ib('check', '<b>Fertig</b>Lasteingabe beenden (auch Esc)', 'draftok', { sm: true })}</div>`;
+}
+function draftWire() {
+  const t = tool, d = draftOf(t);
+  $('panel').querySelectorAll('[data-lp]').forEach(el => {
+    const k = el.dataset.lp;
+    el.addEventListener('change', () => { const v = el.value; if (k === 'lc') settings.lcNew = +v; else if (k === 'dir') d.dir = v; else if ((k === 'b' || (k === 'a' && t === 'pload')) && String(v).trim() === '') d[k] = ''; else d[k] = num(v); saveLocal(); if (t === 'temp') draftPopup(); });
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); if (e.key === 'Escape') { doAct('draftok'); } e.stopPropagation(); });
+  });
+}
+function applyDraft(target) {
+  const t = tool, d = draftOf(t), lc = settings.lcNew;
+  if (t === 'nodeLoad') { target.nl.push({ lc, Fx: +d.Fx || 0, Fz: +d.Fz || 0, M: +d.M || 0 }); lastApplied = `Knotenlast an Knoten ${target.id} (${lcShort(lc)})`; }
+  else {
+    const m = target, L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z);
+    if (t === 'qload') m.loads.push({ type: 'q', dir: d.dir, qa: +d.qa || 0, qb: +d.qb || 0, a: Math.max(0, +d.a || 0), b: d.b === '' ? '' : Math.min(L, +d.b), lc });
+    else if (t === 'pload') m.loads.push({ type: 'P', dir: d.dir, P: +d.P || 0, a: d.a === '' ? +(L / 2).toFixed(4) : Math.min(L, Math.max(0, +d.a)), lc });
+    else { const l = { type: 'T', lc }; setT(l, +d.To || 0, +d.Tu || 0); m.loads.push(l); }
+    lastApplied = `${{ qload: 'Trapezlast', pload: 'Einzellast', temp: 'Temperaturlast' }[t]} auf Stab ${m.id} (${lcShort(lc)})`;
+  }
+  invalidate(); draftPopup();
 }
 function nodeLoadPopup(n, i) {
   const e = n.nl[i]; const [X, Y] = toS(n.x, n.z);
@@ -2000,6 +2057,7 @@ function doAct(a, ev) {
     case 'lcnew': { const id = model.nextLC++; model.loadCases.push({ id, name: 'Lastfall ' + id }); settings.lcNew = id; invalidate(true); return; }
     case 'lcdel': { const id = +p1; if (model.loadCases.length < 2) return; if (lcCount(id) && !window.confirm(`${lcLabel(id)} mit ${lcCount(id)} Last(en) löschen?`)) return; model.loadCases = model.loadCases.filter(c => c.id !== id); model.nodes.forEach(n => n.nl = n.nl.filter(e => +e.lc !== id)); model.members.forEach(m => m.loads = m.loads.filter(l => +l.lc !== id)); invalidate(true); return; }
     case 'lpok': hidePop(); sel = null; renderPanel(); draw(); return;
+    case 'draftok': lastApplied = ''; setTool('select'); return;
     case 'delload': memById(+p1).loads.splice(+p2, 1); invalidate(); return;
     case 'cntcheck': cnt.checked = true; render(); return;
     case 'cntshow': cnt.show = !cnt.show; render(); return;
@@ -2093,12 +2151,8 @@ function clickAt(X, Y, e) {
       case 'hingeM': case 'hingeV': case 'hingeN': {
         const h2 = hitMember(X, Y, 10); if (!h2) { flash('Bitte nahe am Stabende auf einen Stab klicken.'); return; }
         const end = h2.t < 0.5 ? 's' : 'e'; const c = tool.slice(-1); h2.m.rel[end][c] = h2.m.rel[end][c] ? 0 : 1; sel = { kind: 'member', id: h2.m.id }; invalidate(); return; }
-      case 'nodeLoad': { if (!n) { hidePop(); sel = null; renderPanel(); draw(); return; }
-        let i = n.nl.findIndex(e => +e.lc === +settings.lcNew); if (i < 0) { n.nl.push({ lc: settings.lcNew, Fx: 0, Fz: 10, M: 0 }); i = n.nl.length - 1; }
-        sel = { kind: 'node', id: n.id }; invalidate(); nodeLoadPopup(n, i); return; }
-      case 'qload': case 'pload': case 'temp': {
-        const h2 = hitMember(X, Y, 10); if (!h2) { hidePop(); sel = null; renderPanel(); draw(); return; }
-        doAct((tool === 'qload' ? 'addq:' : tool === 'pload' ? 'addp:' : 'addt:') + h2.m.id); sel = { kind: 'member', id: h2.m.id }; render(); memLoadPopup(h2.m, h2.m.loads.length - 1, X, Y); return; }
+      case 'nodeLoad': { if (!n) { flash('Bitte einen Knoten anklicken – oder die Eingabe mit ✓ bzw. Esc beenden.'); return; } sel = null; applyDraft(n); return; }
+      case 'qload': case 'pload': case 'temp': { const h2 = hitMember(X, Y, 10); if (!h2) { flash('Bitte einen Stab anklicken – oder die Eingabe mit ✓ bzw. Esc beenden.'); return; } sel = null; applyDraft(h2.m); return; }
       case 'trash': trashAt(X, Y, n, hm); return;
       case 'editNode': if (!n) { hidePop(); flash('Bitte einen Knoten anklicken.'); return; } sel = { kind: 'node', id: n.id }; renderPanel(); draw(); nodeEditPopup(n); return;
       case 'editMem': { const h2 = hitMember(X, Y, 10); if (!h2) { hidePop(); flash('Bitte auf einen Stab klicken.'); return; } sel = { kind: 'member', id: h2.m.id }; renderPanel(); draw(); memEditPopup(h2.m, X, Y); return; }
@@ -2175,6 +2229,7 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('input,select,textarea')) return;
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) { e.preventDefault(); redo(); return; }
+  if (e.key === 'Escape' && step === 1 && ['nodeLoad', 'qload', 'pload', 'temp'].includes(tool)) { lastApplied = ''; setTool('select'); return; }
   if (e.key === 'Escape') { drawStart = null; hidePop(); closeModal(); if (step === 1 && sel) { sel = null; renderPanel(); } updHint(); draw(); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && step === 1 && sel) { if (sel.kind === 'node') deleteNode(nodeById(sel.id)); else deleteMember(memById(sel.id)); sel = null; invalidate(); }
 });
@@ -2228,7 +2283,7 @@ function reportHtml(o) {
   const ld = []; model.members.forEach(m => m.loads.forEach(l => {
     if (l.type === 'q') ld.push(`<tr><td class="l">${lcShort(l.lc)}</td><td>${m.id}</td><td class="l">Trapezlast, ${DIRQ[l.dir]}</td><td class="l">q<sub>a</sub> = ${fmt(+l.qa)} kN/m, q<sub>e</sub> = ${fmt(+l.qb)} kN/m, von x = ${fmt(+l.a || 0)} m bis ${l.b === '' || l.b == null ? 'L' : fmt(+l.b) + ' m'}</td></tr>`);
     else if (l.type === 'P') ld.push(`<tr><td class="l">${lcShort(l.lc)}</td><td>${m.id}</td><td class="l">Einzellast, ${DIRP[l.dir]}</td><td class="l">P = ${fmt(+l.P)} kN bei x = ${fmt(+l.a)} m</td></tr>`);
-    else ld.push(`<tr><td class="l">${lcShort(l.lc)}</td><td>${m.id}</td><td class="l">Temperatur</td><td class="l">T<sub>N</sub> = ${fmt(+l.TN || 0)} K, ΔT = T<sub>u</sub> − T<sub>o</sub> = ${fmt(+l.dT || 0)} K</td></tr>`);
+    else ld.push(`<tr><td class="l">${lcShort(l.lc)}</td><td>${m.id}</td><td class="l">Temperatur</td><td class="l">T<sub>o</sub> = ${fmt((+l.TN || 0) - (+l.dT || 0) / 2)} K, T<sub>u</sub> = ${fmt((+l.TN || 0) + (+l.dT || 0) / 2)} K (gestrichelte Faser) → T<sub>N</sub> = ${fmt(+l.TN || 0)} K, ΔT = ${fmt(+l.dT || 0)} K</td></tr>`);
   }));
   if (ld.length) body += `<h3>Stablasten</h3><table class="t"><tr><th class="l">Lastfall</th><th>Stab</th><th class="l">Art</th><th class="l">Werte</th></tr>${ld.join('')}</table>`;
   }
