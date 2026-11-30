@@ -2190,11 +2190,17 @@ function setCursor(X, Y) { const [wx, wz] = toW(X, Y); mouseW = [snap(wx), snap(
 /* Fingereingabe: Zielpunkt liegt TOFF px über dem Finger, ausgelöst beim Loslassen; zwei Finger = Zoom/Verschieben */
 const TOFF = 70; const touches = new Map(); let pinch = null, tPend = null;
 function isTouch(e) { return touchMode && e.pointerType !== 'mouse'; }
-let labDrag = null;
+let labDrag = null, labLast = null;
 SVG.addEventListener('dblclick', e => { const g = e.target.closest && e.target.closest('.dlab'); if (g) { delete labOff[g.dataset.k]; try { localStorage.setItem('kgv_lab', JSON.stringify(labOff)); } catch (er) { } draw(); } });
 SVG.addEventListener('pointerdown', e => {
   const g = e.target.closest && e.target.closest('.dlab');
-  if (g && e.button === 0) { const [X0, Y0] = evXY(e); const k = g.dataset.k; labDrag = { k, X0, Y0, o: (labOff[k] || [0, 0]).slice(), id: e.pointerId }; try { SVG.setPointerCapture(e.pointerId); } catch (er) { } e.stopPropagation(); return; }
+  if (g && e.button === 0) {
+    const [X0, Y0] = evXY(e); const k = g.dataset.k, now = Date.now();
+    if (labLast && labLast.k === k && now - labLast.t < 450) { // eigener Doppelklick / Doppeltipp
+      labLast = null; delete labOff[k]; try { localStorage.setItem('kgv_lab', JSON.stringify(labOff)); } catch (er) { } draw(); e.stopPropagation(); e.preventDefault(); return;
+    }
+    labLast = { k, t: now };
+    labDrag = { k, X0, Y0, o: (labOff[k] || [0, 0]).slice(), id: e.pointerId }; try { SVG.setPointerCapture(e.pointerId); } catch (er) { } e.stopPropagation(); return; }
   const [X, Y] = evXY(e); if (!['fix', 'pin', 'roller', 'editMem', 'editNode', 'member', 'nodeLoad', 'qload', 'pload', 'temp'].includes(tool) || step !== 1) hidePop();
   if (isTouch(e)) {
     e.preventDefault(); try { SVG.setPointerCapture(e.pointerId); } catch (er) { }
@@ -2210,7 +2216,7 @@ SVG.addEventListener('pointerdown', e => {
   clickAt(X, Y, e);
 });
 SVG.addEventListener('pointermove', e => {
-  if (labDrag && e.pointerId === labDrag.id) { const [X1, Y1] = evXY(e); labOff[labDrag.k] = [labDrag.o[0] + X1 - labDrag.X0, labDrag.o[1] + Y1 - labDrag.Y0]; draw(); return; }
+  if (labDrag && e.pointerId === labDrag.id) { const [X1, Y1] = evXY(e); const dx = X1 - labDrag.X0, dy = Y1 - labDrag.Y0; if (!labDrag.mv && Math.hypot(dx, dy) < 3) return; labDrag.mv = true; labLast = null; labOff[labDrag.k] = [labDrag.o[0] + dx, labDrag.o[1] + dy]; draw(); return; }
   const [X, Y] = evXY(e);
   if (isTouch(e)) {
     if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, [X, Y]);
