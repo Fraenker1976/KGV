@@ -1298,11 +1298,12 @@ function dimLine(P1, P2, off, col) { // Bemaßung einer Strecke zwischen P1 und 
   else o += `<line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="${col}" stroke-width="1.6"/>` + arrow(A[0] - u[0] * 16, A[1] - u[1] * 16, A[0], A[1], col, 1.5, 6) + arrow(B[0] + u[0] * 16, B[1] + u[1] * 16, B[0], B[1], col, 1.5, 6);
   return { svg: o, mid: [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], n };
 }
+let labOff = (() => { try { return JSON.parse(localStorage.getItem('kgv_lab') || '{}'); } catch (e) { return {}; } })();
 function gapVisuals(si, sys, df, states, sc, go) {
   go = go || {}; const F = go.fac == null ? 1 : go.fac;
-  let o = ''; const labs = []; const L = (x, y, t, anchor) => labs.push({ x, y, t, anchor: anchor || 'middle' }); const k = sc / view.s; const fac = dispFac(); const col = COL.x;
+  let o = ''; const labs = []; let curI = 0, curA = null; const L = (x, y, t, anchor) => labs.push({ x, y, t, anchor: anchor || 'middle', i: curI, A: curA }); const k = sc / view.s; const fac = dispFac(); const col = COL.x;
   xs.forEach((x, i) => {
-    if (go.only != null && go.only !== i) return;
+    if (go.only != null && go.only !== i) return; curI = i;
     const val = (si === 0 ? res.d0[i] : res.D[i][si - 1]) * F, gp = df.gaps[i] * F;
     const name = settings.mode === 'EI' ? `${sub('EI', 'c')}·${sub('δ', `${i + 1}${si}`)}` : sub('δ', `${i + 1}${si}`);
     const lab = go.lab ? go.lab(i, val) : `${name} = ${fmt(val * fac, 4)} ${unitD(i, si)}`;
@@ -1319,13 +1320,13 @@ function gapVisuals(si, sys, df, states, sc, go) {
         const a = angArc(P, tn, tm, R, col); o += a.svg;
         const lr = R + 16; const nz = [-u[1], u[0]]; const side = Math.sign((Math.cos(a.mid) * nz[0] + Math.sin(a.mid) * nz[1])) || -1;
         const Q = [P[0] + Math.cos(a.mid) * R * .55 - nz[0] * side * 0 + nz[0] * side * 22, P[1] + Math.sin(a.mid) * R * .55 + nz[1] * side * 22];
-        L(Q[0], Q[1] - 4, lab + ' (Winkel)');
+        curA = P; L(Q[0], Q[1] - 4, lab + ' (Winkel)');
       } else {
         const nr = sys.nodeRows[x.end === 's' ? m.n1 : m.n2]; const Pn = [P0[0] + df.y[nr.x] * sc * F, P0[1] + df.y[nr.z] * sc * F];
         const v = x.comp === 'N' ? g.ex : g.ez; const Pm2 = [Pn[0] + v[0] * gp * sc, Pn[1] + v[1] * gp * sc];
         const dl = dimLine(Pn, Pm2, x.comp === 'N' ? -26 : 26, col); o += dl.svg;
         o += `<circle cx="${f1(Pn[0])}" cy="${f1(Pn[1])}" r="2.5" fill="${col}"/><circle cx="${f1(P[0])}" cy="${f1(P[1])}" r="2.5" fill="${col}"/>`;
-        L(dl.mid[0] + dl.n[0] * (x.comp === 'N' ? -16 : 16), dl.mid[1] + dl.n[1] * (x.comp === 'N' ? -16 : 16), lab + ' (Strecke)');
+        curA = dl.mid; L(dl.mid[0] + dl.n[0] * (x.comp === 'N' ? -16 : 16), dl.mid[1] + dl.n[1] * (x.comp === 'N' ? -16 : 16), lab + ' (Strecke)');
       }
     } else {
       const n = nodeById(x.nid), P0 = toS(n.x, n.z), nr = sys.nodeRows[n.id];
@@ -1335,12 +1336,12 @@ function gapVisuals(si, sys, df, states, sc, go) {
         const ph = df.y[nr.p] * F; const t = rotV(u, ph * k); const R = 48;
         o += `<line x1="${f1(Pd[0])}" y1="${f1(Pd[1])}" x2="${f1(Pd[0] + u[0] * R * 1.25)}" y2="${f1(Pd[1] + u[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4" stroke-dasharray="5 3"/><line x1="${f1(Pd[0])}" y1="${f1(Pd[1])}" x2="${f1(Pd[0] + t[0] * R * 1.25)}" y2="${f1(Pd[1] + t[1] * R * 1.25)}" stroke="${col}" stroke-width="1.4"/>`;
         const a = angArc(Pd, u, t, R, col); o += a.svg;
-        L(Pd[0] + Math.cos(a.mid) * (R + 22), Pd[1] + Math.sin(a.mid) * (R + 22), lab + ' (Winkel)', 'start');
+        curA = Pd; L(Pd[0] + Math.cos(a.mid) * (R + 22), Pd[1] + Math.sin(a.mid) * (R + 22), lab + ' (Winkel)', 'start');
       } else {
         const dir = KGV.supDir(n.support.angle || 0, x.comp); const P2 = [P0[0] + dir[0] * gp * sc, P0[1] + dir[1] * gp * sc];
         const off = Math.abs(dir[1]) > .5 ? 30 : -30; const dl = dimLine(P0, P2, off, col); o += dl.svg;
         o += `<circle cx="${f1(P2[0])}" cy="${f1(P2[1])}" r="3" fill="${col}"/>`;
-        L(dl.mid[0] + dl.n[0] * Math.sign(off) * 14 + (Math.abs(dir[1]) > .5 ? 8 : 0), dl.mid[1] + dl.n[1] * Math.sign(off) * 14, lab + ' (Strecke)', Math.abs(dir[1]) > .5 ? 'start' : 'middle');
+        curA = dl.mid; L(dl.mid[0] + dl.n[0] * Math.sign(off) * 14 + (Math.abs(dir[1]) > .5 ? 8 : 0), dl.mid[1] + dl.n[1] * Math.sign(off) * 14, lab + ' (Strecke)', Math.abs(dir[1]) > .5 ? 'start' : 'middle');
       }
     }
   });
@@ -1353,7 +1354,13 @@ function gapVisuals(si, sys, df, states, sc, go) {
     let tries = 0;
     while (tries++ < 12 && boxes.some(b => x0() < b.x + b.w && x0() + w > b.x && l.y - h / 2 < b.y + b.h / 2 && l.y + h / 2 > b.y - b.h / 2)) l.y += 18;
     boxes.push({ x: x0(), y: l.y, w, h });
-    o += `<rect x="${f1(x0())}" y="${f1(l.y - 9)}" width="${f1(w)}" height="18" rx="4" fill="#fff" fill-opacity=".85" stroke="${COL.x}" stroke-width=".8"/>` + txt(x0() + w / 2, l.y, l.t, { fs: 12, bold: true });
+    const key = `${step}:${si}:${l.i}`, off = labOff[key] || [0, 0];
+    const cx = x0() + w / 2 + off[0], cy = l.y + off[1];
+    if ((off[0] || off[1]) && l.A) { // Hinweislinie zur bemaßten Stelle
+      const ex = Math.max(cx - w / 2, Math.min(cx + w / 2, l.A[0])), ey = Math.max(cy - 9, Math.min(cy + 9, l.A[1]));
+      o += `<line x1="${f1(l.A[0])}" y1="${f1(l.A[1])}" x2="${f1(ex)}" y2="${f1(ey)}" stroke="${COL.x}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${f1(l.A[0])}" cy="${f1(l.A[1])}" r="2.2" fill="${COL.x}"/>`;
+    }
+    o += `<g class="dlab" data-k="${key}" style="cursor:move"><title>Ziehen zum Verschieben · Doppelklick: zurück an die Ausgangsstelle</title><rect x="${f1(cx - w / 2)}" y="${f1(cy - 9)}" width="${f1(w)}" height="18" rx="4" fill="#fff" fill-opacity=".6" stroke="${COL.x}" stroke-width=".8"/>` + txt(cx, cy, l.t, { fs: 12, bold: true }) + `</g>`;
   });
   return o;
 }
@@ -1776,7 +1783,7 @@ function panel6() {
   <div class="formula" style="font-size:15px">δ<sub>ik</sub> = Σ ∫ M<sub>i</sub>·M<sub>k</sub> / EI dx${anyN() ? ' + Σ ∫ N<sub>i</sub>·N<sub>k</sub> / EA dx' : ''}</div>
   <div class="formula" style="font-size:15px">δ<sub>i0</sub> = Σ ∫ M<sub>i</sub>·M<sub>0</sub> / EI dx${anyN() ? ' + Σ ∫ N<sub>i</sub>·N<sub>0</sub> / EA dx' : ''}${hasT ? ' + Σ ∫ M<sub>i</sub>·α<sub>T</sub>·ΔT/h dx + Σ ∫ N<sub>i</sub>·α<sub>T</sub>·T<sub>N</sub> dx' : ''}</div>
   ${anyN() ? '' : '<span class="kv">Normal- und Querkraftverformungen werden vernachlässigt.</span>'} ${E ? `<br>Gerechnet wird mit <b>EI-fachen</b> Verformungen: alle Gleichungen werden mit EI<sub>c</sub> = ${fmt(settings.EIc)} kNm² multipliziert – die X<sub>i</sub> ändern sich dadurch nicht. Stäbe mit EI = k·EI<sub>c</sub> gehen mit dem Faktor 1/k ein.` : ''}</div>`;
-  h += `<div class="box info"><b>Interaktiv:</b> Klicken Sie auf eine δ-Zahl der Matrix, des Lastvektors oder der Herleitung – die Grafik zeigt die Verformungsfigur des zugehörigen Systems und die Verformungsgröße an der Stelle i als <b>Winkel</b> bzw. <b>Strecke</b>.${sel6 ? ` ${ib('x', '<b>Auswahl aufheben</b>Grundsystem zeigen', 'd6off', { sm: true })}` : ''}</div>`;
+  h += `<div class="box info"><b>Interaktiv:</b> Klicken Sie auf eine δ-Zahl der Matrix, des Lastvektors oder der Herleitung – die Grafik zeigt die Verformungsfigur des zugehörigen Systems und die Verformungsgröße an der Stelle i als <b>Winkel</b> bzw. <b>Strecke</b>. Die Beschriftung lässt sich mit Maus oder Finger <b>verschieben</b>; Doppelklick setzt sie zurück.${sel6 ? ` ${ib('x', '<b>Auswahl aufheben</b>Grundsystem zeigen', 'd6off', { sm: true })}` : ''}</div>`;
   // Matrix
   const on6 = (t, i, j) => sel6 && sel6.t === t && sel6.i === i && (t === 's' || (t === 'd' ? sel6.j === j : sel6.k === j)) ? ' on' : '';
   const Drows = res.D.map((r, i) => r.map((v, k) => `<span class="dl${on6('d', i, k + 1)}" data-act="d6:${i}:${k + 1}" data-tip="${esc('<b>' + dName(i + 1, k + 1) + '</b>Verformung an Stelle ' + (i + 1) + ' infolge X<sub>' + (k + 1) + '</sub> = 1 – in der Grafik zeigen')}">${fmt(v * fac)}</span>`)); const d0 = res.d0.map((v, i) => [`<span class="dl${on6('d', i, 0)}" data-act="d6:${i}:0" data-tip="${esc('<b>' + dName(i + 1, 0) + '</b>Verformung an Stelle ' + (i + 1) + ' infolge der Lasten (0-System) – in der Grafik zeigen')}">${fmt(v * fac)}</span>`]); const Xr = xs.map((x, k) => [`X<sub>${k + 1}</sub>`]);
@@ -2183,7 +2190,11 @@ function setCursor(X, Y) { const [wx, wz] = toW(X, Y); mouseW = [snap(wx), snap(
 /* Fingereingabe: Zielpunkt liegt TOFF px über dem Finger, ausgelöst beim Loslassen; zwei Finger = Zoom/Verschieben */
 const TOFF = 70; const touches = new Map(); let pinch = null, tPend = null;
 function isTouch(e) { return touchMode && e.pointerType !== 'mouse'; }
+let labDrag = null;
+SVG.addEventListener('dblclick', e => { const g = e.target.closest && e.target.closest('.dlab'); if (g) { delete labOff[g.dataset.k]; try { localStorage.setItem('kgv_lab', JSON.stringify(labOff)); } catch (er) { } draw(); } });
 SVG.addEventListener('pointerdown', e => {
+  const g = e.target.closest && e.target.closest('.dlab');
+  if (g && e.button === 0) { const [X0, Y0] = evXY(e); const k = g.dataset.k; labDrag = { k, X0, Y0, o: (labOff[k] || [0, 0]).slice(), id: e.pointerId }; try { SVG.setPointerCapture(e.pointerId); } catch (er) { } e.stopPropagation(); return; }
   const [X, Y] = evXY(e); if (!['fix', 'pin', 'roller', 'editMem', 'editNode', 'member', 'nodeLoad', 'qload', 'pload', 'temp'].includes(tool) || step !== 1) hidePop();
   if (isTouch(e)) {
     e.preventDefault(); try { SVG.setPointerCapture(e.pointerId); } catch (er) { }
@@ -2199,6 +2210,7 @@ SVG.addEventListener('pointerdown', e => {
   clickAt(X, Y, e);
 });
 SVG.addEventListener('pointermove', e => {
+  if (labDrag && e.pointerId === labDrag.id) { const [X1, Y1] = evXY(e); labOff[labDrag.k] = [labDrag.o[0] + X1 - labDrag.X0, labDrag.o[1] + Y1 - labDrag.Y0]; draw(); return; }
   const [X, Y] = evXY(e);
   if (isTouch(e)) {
     if (!touches.has(e.pointerId)) return; touches.set(e.pointerId, [X, Y]);
@@ -2222,6 +2234,7 @@ function endTouch(e, cancel) {
   if (tPend && tPend.id === e.pointerId) { const p = tPend; tPend = null; if (!cancel) clickAt(p.X, p.Y - TOFF, null); if (!(step === 1 && tool === 'member' && drawStart)) mouseW = null; hover = null; draw(); }
 }
 SVG.addEventListener('pointerup', e => {
+  if (labDrag && e.pointerId === labDrag.id) { labDrag = null; try { localStorage.setItem('kgv_lab', JSON.stringify(labOff)); } catch (er) { } return; }
   if (isTouch(e)) { endTouch(e, false); return; }
   if (panning) { panning = null; return; }
   if (dragNode) { const moved = dragMoved; dragNode = null; if (moved) invalidate(); else draw(); }
