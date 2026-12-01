@@ -143,6 +143,7 @@ body.touch #cv{touch-action:none}
  #report .rfoot{display:none}
  #report .rend{margin-top:14px;font-size:9pt;text-align:center}
 }
+.mbtn{font:inherit;padding:7px 16px;border:1px solid #aab;border-radius:7px;background:#fff;cursor:pointer}.mbtn:hover{background:#eef3ff}.mbtn.pri{background:#1d5fd6;color:#fff;border-color:#1d5fd6}.mbtn.pri:hover{background:#174fb4}
 </style>
 </head>
 <body>
@@ -597,7 +598,7 @@ if (typeof module !== 'undefined') module.exports = KGV;
 </script>
 <script>
 'use strict';
-const APP_VERSION = '1.5 (November 2026)';
+const APP_VERSION = '2.0 (Dezember 2026)';
 const APP_CREDIT = `Lehrprogramm Statik, Prof. F. Böhme · Version ${APP_VERSION}`;
 /* ===================== Oberfläche: Kern, Zustand, Modell ===================== */
 const $ = id => document.getElementById(id);
@@ -723,6 +724,24 @@ function matById(id) { return (model.materials || []).find(w => w.id === id); }
 function secEI(q) { if (q.custom) return +q.EIu || 1; const w = matById(q.mat) || model.materials[0]; return w.E * q.I * 1e-5; }   // N/mm² · cm⁴ → kNm²
 function secEA(q) { if (q.custom) return +q.EAu || 1; const w = matById(q.mat) || model.materials[0]; return w.E * q.A * 0.1; }    // N/mm² · cm² → kN
 function anyN() { return (model.sections || []).some(q => q.withN && model.members.some(m => m.sec === q.id)); }
+
+/* ---------- Profilbibliothek: Walzprofile nach Euronorm (h [mm], A [cm²], I_y [cm⁴]) ---------- */
+const PROFILES = {
+  IPE: [[80,80,7.64,80.1],[100,100,10.3,171],[120,120,13.2,318],[140,140,16.4,541],[160,160,20.1,869],[180,180,23.9,1317],[200,200,28.5,1943],[220,220,33.4,2772],[240,240,39.1,3892],[270,270,45.9,5790],[300,300,53.8,8356],[330,330,62.6,11770],[360,360,72.7,16270],[400,400,84.5,23130],[450,450,98.8,33740],[500,500,116,48200],[550,550,134,67120],[600,600,156,92080]],
+  HEA: [[100,96,21.2,349],[120,114,25.3,606],[140,133,31.4,1033],[160,152,38.8,1673],[180,171,45.3,2510],[200,190,53.8,3692],[220,210,64.3,5410],[240,230,76.8,7763],[260,250,86.8,10450],[280,270,97.3,13670],[300,290,112.5,18260],[320,310,124.4,22930],[340,330,133.5,27690],[360,350,142.8,33090],[400,390,159,45070],[450,440,178,63720],[500,490,197.5,86970],[550,540,211.8,111900],[600,590,226.5,141200],[650,640,241.6,175200],[700,690,260.5,215300],[800,790,285.8,303400],[900,890,320.5,422100],[1000,990,346.8,553800]],
+  HEB: [[100,100,26,450],[120,120,34,864],[140,140,43,1509],[160,160,54.3,2492],[180,180,65.3,3831],[200,200,78.1,5696],[220,220,91,8091],[240,240,106,11260],[260,260,118.4,14920],[280,280,131.4,19270],[300,300,149.1,25170],[320,320,161.3,30820],[340,340,170.9,36660],[360,360,180.6,43190],[400,400,197.8,57680],[450,450,218,79890],[500,500,238.6,107200],[550,550,254.1,136700],[600,600,270,171000],[650,650,286.3,210600],[700,700,306.4,256900],[800,800,334.2,359100],[900,900,371.3,494100],[1000,1000,400,644700]],
+  HEM: [[100,120,53.2,1143],[120,140,66.4,2018],[140,160,80.6,3291],[160,180,97.1,5098],[180,200,113.3,7483],[200,220,131.3,10640],[220,240,149.4,14600],[240,270,199.6,24290],[260,290,219.6,31310],[280,310,240.2,39550],[300,340,303.1,59200],[320,359,312,68130],[340,377,315.8,76370],[360,395,318.8,84870],[400,432,325.8,104100],[450,478,335.4,131500],[500,524,344.3,161900],[550,572,354.4,198000],[600,620,363.7,237400],[650,668,373.7,281700],[700,716,383,329300],[800,814,404.3,442600],[900,910,423.6,570400],[1000,1008,444.2,722300]]
+};
+
+/* ---------- Materialbibliothek ---------- */
+// Baustahl EN 1993-1-1 / EN 10025-2: f_y für t ≤ 40 mm
+// Beton EN 1992-1-1, Tab. 3.1: E_cm (Sekantenmodul), ν = 0,2, α_T = 10·10⁻⁶ 1/K
+// Holz EN 338 (Nadelholz C) und EN 14080 (Brettschichtholz GL): E_0,mean, G_mean, α_T ∥ Faser ≈ 5·10⁻⁶ 1/K
+const MATLIB = {
+  Stahl: { title: 'Baustahl (EN 1993-1-1)', fk: 'f<sub>y</sub>', items: [['S235', 210000, 0.3, 1.2e-5, 235], ['S355', 210000, 0.3, 1.2e-5, 355], ['S460', 210000, 0.3, 1.2e-5, 460]].map(r => ({ name: 'Baustahl ' + r[0], E: r[1], nu: r[2], alphaT: r[3], fk: r[4] })) },
+  Beton: { title: 'Normalbeton (DIN EN 1992-1-1, Tab. 3.1)', fk: 'f<sub>ck</sub>', items: [['C12/15', 27000, 12], ['C16/20', 29000, 16], ['C20/25', 30000, 20], ['C25/30', 31000, 25], ['C30/37', 33000, 30], ['C35/45', 34000, 35], ['C40/50', 35000, 40], ['C45/55', 36000, 45], ['C50/60', 37000, 50], ['C55/67', 38000, 55], ['C60/75', 39000, 60], ['C70/85', 41000, 70], ['C80/95', 42000, 80], ['C90/105', 44000, 90]].map(r => ({ name: 'Beton ' + r[0], E: r[1], nu: 0.2, alphaT: 1.0e-5, fk: r[2] })) },
+  Holz: { title: 'Holz (EN 338 Nadelholz, EN 14080 Brettschichtholz)', fk: 'f<sub>m,k</sub>', items: [['C14', 7000, 440, 14], ['C16', 8000, 500, 16], ['C18', 9000, 560, 18], ['C20', 9500, 590, 20], ['C22', 10000, 630, 22], ['C24', 11000, 690, 24], ['C27', 11500, 720, 27], ['C30', 12000, 750, 30], ['C35', 13000, 810, 35], ['C40', 14000, 880, 40], ['C45', 15000, 940, 45], ['C50', 16000, 1000, 50], ['GL24h', 11500, 650, 24], ['GL28h', 12600, 650, 28], ['GL30h', 13600, 650, 30], ['GL32h', 14200, 650, 32], ['GL24c', 11000, 650, 24], ['GL28c', 12500, 650, 28], ['GL30c', 13000, 650, 30], ['GL32c', 13500, 650, 32]].map(r => ({ name: (r[0][0] === 'G' ? 'Brettschichtholz ' : 'Nadelholz ') + r[0], E: r[1], G: r[2], alphaT: 0.5e-5, fk: r[3] })) }
+};
 const EI300 = 210000 * 8360e-5, EI600 = 210000 * 92080e-5;
 function stdFor(EI) { return EI <= Math.sqrt(EI300 * EI600) ? 'IPE 300' : 'IPE 600'; } // nächstliegender Standardquerschnitt
 function ensureStd(md) { // nur IPE 300 / IPE 600 als Standard; alte Hilfsquerschnitte entfernen
@@ -1873,21 +1892,123 @@ function secPickPopup() {
   showPop(-2, 40, `<div class="ttl">Querschnitt für neue Stäbe</div><div class="row" style="margin:2px 0"><select id="curSecSel" style="font:inherit;padding:4px 6px;border:1px solid #d9dde5;border-radius:6px;min-width:170px">${model.sections.map(q => `<option value="${q.id}"${q.id === settings.curSec ? ' selected' : ''}>${esc(q.name)}</option>`).join('')}</select>${ib('qs', '<b>Querschnitte bearbeiten</b>', 'qsopen:' + settings.curSec, { sm: true })}</div><div class="kv">EI = ${fmt(secEI(secById(settings.curSec)))} kNm² · ${secById(settings.curSec).withN ? 'EA = ' + fmt(secEA(secById(settings.curSec))) + ' kN' : 'EA = ∞'}</div>`);
   const sl = $('curSecSel'); sl.addEventListener('change', () => { settings.curSec = sl.value; saveLocal(); secPickPopup(); });
 }
-let qsEdit = null;
+
+/* ---------- Geometrische Standardquerschnitte (Maße in cm) ---------- */
+let geo = { type: 'rect', b: 20, h: 40, d: 30, D: 30, t: 2, bf: 30, tf: 4, hT: 40, tw: 3, bo: 20, tfo: 1.5, bu: 30, tfu: 2, hI: 50, twI: 1 };
+const GEO_T = { rect: 'Rechteck', circ: 'Kreis', ring: 'Kreisring', T: 'T-Profil', I: 'I-Profil (einfachsymm.)' };
+const GEO_F = {
+  rect: [['b', 'Breite b'], ['h', 'Höhe h']],
+  circ: [['d', 'Durchmesser d']],
+  ring: [['D', 'Außendurchmesser D'], ['t', 'Wanddicke t']],
+  T: [['bf', 'Flanschbreite b'], ['tf', 'Flanschdicke t<sub>f</sub>'], ['hT', 'Gesamthöhe h'], ['tw', 'Stegdicke t<sub>w</sub>']],
+  I: [['bo', 'Obergurt Breite b<sub>o</sub>'], ['tfo', 'Obergurt Dicke t<sub>o</sub>'], ['bu', 'Untergurt Breite b<sub>u</sub>'], ['tfu', 'Untergurt Dicke t<sub>u</sub>'], ['hI', 'Gesamthöhe h'], ['twI', 'Stegdicke t<sub>w</sub>']]
+};
+function geoCalc(g) {
+  const P = Math.PI, v = k => +g[k];
+  if (g.type === 'rect') { const b = v('b'), h = v('h'); if (!(b > 0 && h > 0)) return { err: 'b und h müssen größer als 0 sein.' }; return { A: b * h, I: b * h ** 3 / 12, h, zs: h / 2, name: `Rechteck ${fmt(b)}×${fmt(h)} cm`, f: ['A = b·h', 'I<sub>y</sub> = b·h³/12'] }; }
+  if (g.type === 'circ') { const d = v('d'); if (!(d > 0)) return { err: 'd muss größer als 0 sein.' }; return { A: P * d * d / 4, I: P * d ** 4 / 64, h: d, zs: d / 2, name: `Kreis Ø ${fmt(d)} cm`, f: ['A = π·d²/4', 'I<sub>y</sub> = π·d⁴/64'] }; }
+  if (g.type === 'ring') { const D = v('D'), t = v('t'), di = D - 2 * t; if (!(D > 0 && t > 0)) return { err: 'D und t müssen größer als 0 sein.' }; if (di < 0) return { err: 'Die Wanddicke t darf höchstens D/2 sein.' }; return { A: P * (D * D - di * di) / 4, I: P * (D ** 4 - di ** 4) / 64, h: D, zs: D / 2, name: `Kreisring Ø ${fmt(D)}×${fmt(t)} cm`, f: [`d<sub>i</sub> = D − 2t = ${fmt(di)} cm`, 'A = π·(D² − d<sub>i</sub>²)/4', 'I<sub>y</sub> = π·(D⁴ − d<sub>i</sub>⁴)/64'] }; }
+  if (g.type === 'I') {
+    const bo = v('bo'), to = v('tfo'), bu = v('bu'), tu = v('tfu'), h = v('hI'), tw = v('twI'), hw = h - to - tu;
+    if (!(bo > 0 && to > 0 && bu > 0 && tu > 0 && h > 0 && tw > 0)) return { err: 'Alle Maße müssen größer als 0 sein.' };
+    if (hw <= 0) return { err: 'Die Gesamthöhe h muss größer als t<sub>o</sub> + t<sub>u</sub> sein.' };
+    if (tw > Math.min(bo, bu)) return { err: 'Die Stegdicke t<sub>w</sub> darf nicht größer als die Gurtbreiten sein.' };
+    const P = [[bo, to, to / 2], [tw, hw, to + hw / 2], [bu, tu, h - tu / 2]]; const A = P.reduce((s, p) => s + p[0] * p[1], 0);
+    const zs = P.reduce((s, p) => s + p[0] * p[1] * p[2], 0) / A; const I = P.reduce((s, p) => s + p[0] * p[1] ** 3 / 12 + p[0] * p[1] * (p[2] - zs) ** 2, 0);
+    return { A, I, h, zs, name: `I-Profil ${fmt(bo)}/${fmt(bu)}×${fmt(h)} cm`, f: [`Steghöhe h<sub>w</sub> = h − t<sub>o</sub> − t<sub>u</sub> = ${fmt(hw)} cm`, `Schwerpunkt z<sub>s</sub> = Σ A<sub>i</sub>·z<sub>i</sub> / A = ${fmt(zs)} cm (von oben)`, 'A = b<sub>o</sub>·t<sub>o</sub> + t<sub>w</sub>·h<sub>w</sub> + b<sub>u</sub>·t<sub>u</sub>', 'I<sub>y</sub> = Σ (I<sub>i</sub> + A<sub>i</sub>·a<sub>i</sub>²) (Satz von Steiner)'] };
+  }
+  const b = v('bf'), tf = v('tf'), h = v('hT'), tw = v('tw'), hw = h - tf;
+  if (!(b > 0 && tf > 0 && h > 0 && tw > 0)) return { err: 'Alle Maße müssen größer als 0 sein.' };
+  if (hw <= 0) return { err: 'Die Gesamthöhe h muss größer als die Flanschdicke t<sub>f</sub> sein.' };
+  if (tw > b) return { err: 'Die Stegdicke t<sub>w</sub> darf nicht größer als die Flanschbreite b sein.' };
+  const A1 = b * tf, A2 = tw * hw, A = A1 + A2, zs = (A1 * tf / 2 + A2 * (tf + hw / 2)) / A;
+  const I = b * tf ** 3 / 12 + A1 * (zs - tf / 2) ** 2 + tw * hw ** 3 / 12 + A2 * (tf + hw / 2 - zs) ** 2;
+  return { A, I, h, zs, name: `T-Profil ${fmt(b)}×${fmt(h)} cm`, f: [`Schwerpunkt z<sub>s</sub> = Σ A<sub>i</sub>·z<sub>i</sub> / A = ${fmt(zs)} cm (von oben)`, 'A = b·t<sub>f</sub> + t<sub>w</sub>·(h − t<sub>f</sub>)', 'I<sub>y</sub> = Σ (I<sub>i</sub> + A<sub>i</sub>·a<sub>i</sub>²) (Satz von Steiner)'] };
+}
+function geoSvg(g, r) {
+  const W = 220, H = 200, pad = 34, k = n => +g[n] || 0;
+  const bw = g.type === 'rect' ? k('b') : g.type === 'circ' ? k('d') : g.type === 'ring' ? k('D') : g.type === 'I' ? Math.max(k('bo'), k('bu')) : k('bf');
+  const hh = g.type === 'rect' ? k('h') : g.type === 'circ' ? k('d') : g.type === 'ring' ? k('D') : g.type === 'I' ? k('hI') : k('hT');
+  const s = Math.min((W - 2 * pad) / Math.max(bw, 1e-9), (H - 2 * pad) / Math.max(hh, 1e-9)); const x0 = W / 2 - bw * s / 2, y0 = H / 2 - hh * s / 2;
+  const st = 'fill="#dfe7f5" stroke="#000" stroke-width="1.5"'; let o = '';
+  if (g.type === 'rect') o += `<rect x="${x0}" y="${y0}" width="${bw * s}" height="${hh * s}" ${st}/>`;
+  else if (g.type === 'circ') o += `<circle cx="${W / 2}" cy="${H / 2}" r="${bw * s / 2}" ${st}/>`;
+  else if (g.type === 'ring') { const R = bw * s / 2, ri = Math.max(0, R - k('t') * s); o += `<path d="M${W / 2 - R} ${H / 2}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0zM${W / 2 - ri} ${H / 2}a${ri} ${ri} 0 1 1 ${2 * ri} 0a${ri} ${ri} 0 1 1 ${-2 * ri} 0z" fill-rule="evenodd" ${st}/>`; }
+  else if (g.type === 'I') { const cx = W / 2, bo = k('bo') * s, bu = k('bu') * s, to = k('tfo') * s, tu = k('tfu') * s, tw = Math.min(k('twI') * s, bo, bu), H1 = hh * s, hw = Math.max(0, H1 - to - tu);
+    o += `<path d="M${cx - bo / 2} ${y0}h${bo}v${to}h${-(bo - tw) / 2}v${hw}h${(bu - tw) / 2}v${tu}h${-bu}v${-tu}h${(bu - tw) / 2}v${-hw}h${-(bo - tw) / 2}z" ${st}/>`;
+    o += `<text x="${cx + bo / 2 + 4}" y="${y0 + 10}" font-size="11">b<tspan font-size="8" dy="2">o</tspan></text><text x="${cx + bu / 2 + 4}" y="${y0 + H1 - 2}" font-size="11">b<tspan font-size="8" dy="2">u</tspan></text>`; }
+  else { const tf = Math.min(k('tf'), hh) * s, tw = Math.min(k('tw'), bw) * s; o += `<path d="M${x0} ${y0}h${bw * s}v${tf}h${-(bw * s - tw) / 2}v${hh * s - tf}h${-tw}v${-(hh * s - tf)}h${-(bw * s - tw) / 2}z" ${st}/>`; }
+  // Maße
+  const dim = (xa, ya, xb, yb, t, vert) => `<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="#555" stroke-width=".8" marker-start="url(#gm)" marker-end="url(#gm)"/><text x="${vert ? xa - 5 : (xa + xb) / 2}" y="${vert ? (ya + yb) / 2 : ya - 5}" font-size="11" text-anchor="${vert ? 'end' : 'middle'}" dominant-baseline="${vert ? 'middle' : 'auto'}">${t}</text>`;
+  if (g.type !== 'I') o += dim(x0, y0 - 12, x0 + bw * s, y0 - 12, g.type === 'rect' ? 'b' : g.type === 'T' ? 'b' : g.type === 'ring' ? 'D' : 'd');
+  if (g.type !== 'circ' && g.type !== 'ring') o += dim(x0 - 12, y0, x0 - 12, y0 + hh * s, 'h', true);
+  // Schwerachse y
+  if (r && !r.err) { const ys = y0 + r.zs * s; o += `<line x1="${x0 - 6}" y1="${ys}" x2="${x0 + bw * s + 22}" y2="${ys}" stroke="#c2185b" stroke-width="1" stroke-dasharray="6 3"/><text x="${x0 + bw * s + 24}" y="${ys + 4}" font-size="12" fill="#c2185b" font-weight="700">y</text><circle cx="${W / 2}" cy="${ys}" r="2.5" fill="#c2185b"/>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="background:#fff;border:1px solid #e3e6ec;border-radius:6px"><defs><marker id="gm" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 4h8M4 0v8" stroke="#555" stroke-width="1.2"/></marker></defs>${o}</svg>`;
+}
+function geoRes(r) {
+  if (r.err) return `<div class="kv" style="color:#b3261e">⚠ ${r.err}</div>`;
+  return `<table class="t" style="margin:4px 0"><tr><th class="l">Bezeichnung</th><td class="l">${esc(r.name)}</td></tr><tr><th class="l">Fläche A</th><td class="l"><b>${fmt(r.A)}</b> cm²</td></tr><tr><th class="l">I<sub>y</sub></th><td class="l"><b>${fmt(r.I)}</b> cm⁴</td></tr><tr><th class="l">Höhe h</th><td class="l"><b>${fmt(r.h)}</b> cm</td></tr></table><div class="kv">${r.f.join('<br>')}</div>`;
+}
+function geoBody() {
+  const r = geoCalc(geo);
+  return `<div class="subtabs" style="margin:2px 0 10px">${Object.keys(GEO_T).map(k => `<button data-act="geot:${k}" class="${k === geo.type ? 'on' : ''}">${GEO_T[k]}</button>`).join('')}</div>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start"><div id="geoSvg">${geoSvg(geo, r)}</div>
+  <div style="flex:1;min-width:250px"><div class="fld" style="grid-template-columns:1fr 1fr">${GEO_F[geo.type].map(([k, l]) => `<label><span>${l} [cm]</span><input data-geo="${k}" type="number" step="any" min="0" value="${geo[k]}" style="font:inherit;padding:5px 7px;border:1px solid #d9dde5;border-radius:6px;width:100%;box-sizing:border-box"></label>`).join('')}</div>
+  <div id="geoRes" style="margin-top:8px">${geoRes(r)}</div></div></div>
+  <p class="kv">Biegung um die horizontale Schwerachse y (Last in z-Richtung). Das Material wird vom gerade bearbeiteten Querschnitt übernommen und lässt sich danach im Querschnittsdialog ändern – z. B. Beton oder Holz statt Stahl.</p>
+  <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px"><button class="mbtn" data-act="qsopen">Zurück zu den Querschnitten</button><button class="mbtn pri" data-act="geoadd" id="geoAdd"${r.err ? ' disabled' : ''}>Als Querschnitt übernehmen</button></div>`;
+}
+function geoWire() {
+  document.querySelectorAll('[data-geo]').forEach(i => i.addEventListener('input', () => {
+    geo[i.dataset.geo] = i.value; const r = geoCalc(geo);
+    $('geoSvg').innerHTML = geoSvg(geo, r); $('geoRes').innerHTML = geoRes(r); $('geoAdd').disabled = !!r.err;
+  }));
+}
+
+let matGrp = 'Stahl';
+function matLibModal(g) {
+  if (g) matGrp = g; const M = MATLIB[matGrp]; const has = n => model.materials.find(m => m.name === n);
+  openModal(`<h2>${icon('book').replace('<svg', '<svg style="width:22px;height:22px;vertical-align:-4px"')} Materialbibliothek</h2>
+  <p class="kv">Mit ${icon('plus').replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} wird das Material angelegt (falls noch nicht vorhanden) und dem Querschnitt „${esc(secById(qsEdit).name)}“ zugeordnet. Die Festigkeit ist nur zur Information angegeben – für die Verformungen zählen E und α<sub>T</sub>.</p>
+  <div class="subtabs" style="margin:6px 0 8px">${Object.keys(MATLIB).map(k => `<button data-act="matgrp:${k}" class="${k === matGrp ? 'on' : ''}">${k === 'Stahl' ? 'Baustahl' : k}</button>`).join('')}</div>
+  <div style="font-weight:600;margin:2px 0 6px">${M.title}</div>
+  <div style="max-height:50vh;overflow:auto;border:1px solid #e3e6ec;border-radius:6px"><table class="t" style="width:100%;margin:0"><tr style="position:sticky;top:0;background:#f4f6fa"><th class="l">Material</th><th>E [N/mm²]</th><th>${matGrp === 'Holz' ? 'G [N/mm²]' : 'ν'}</th><th>α<sub>T</sub> [1/K]</th><th>${M.fk} [N/mm²]</th><th></th></tr>
+  ${M.items.map((r, i) => { const e = has(r.name); return `<tr><td class="l"><b>${esc(r.name)}</b></td><td>${fmt(r.E)}</td><td>${r.G ? fmt(r.G) : fmt(r.nu)}</td><td>${fmt(r.alphaT * 1e5)}·10⁻⁵</td><td>${fmt(r.fk)}</td><td>${ib('plus', `<b>${esc(r.name)} zuordnen</b>${e ? 'bereits vorhanden – wird dem Querschnitt zugeordnet' : 'als neues Material anlegen und dem Querschnitt zuordnen'}`, `matadd:${matGrp}:${i}`, { sm: true })}</td></tr>`; }).join('')}</table></div>
+  ${matGrp === 'Holz' ? '<p class="kv">E<sub>0,mean</sub> parallel zur Faser; G<sub>mean</sub> nur zur Information (Schubverformungen werden vernachlässigt). Kriechen und Feuchte werden nicht berücksichtigt.</p>' : matGrp === 'Beton' ? '<p class="kv">E<sub>cm</sub> für quarzitische Gesteinskörnung; ungerissener Zustand I, Kriechen und Schwinden werden nicht berücksichtigt.</p>' : '<p class="kv">Der E-Modul ist für alle Baustahlsorten gleich; f<sub>y</sub> gilt für Erzeugnisdicken t ≤ 40 mm.</p>'}
+  <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="mbtn" data-act="qsopen">Zurück zu den Querschnitten</button></div>`);
+}
+let qsEdit = null, libSer = 'IPE';
+function libModal(ser) {
+  if (ser) libSer = ser;
+  const tabs = `<div class="subtabs" style="margin:6px 0 8px">${Object.keys(PROFILES).map(k => `<button data-act="libser:${k}" class="${k === libSer ? 'on' : ''}">${k}</button>`).join('')}<span style="width:10px"></span><button data-act="libser:GEO" class="${libSer === 'GEO' ? 'on' : ''}">Rechteck · Kreis · Kreisring · T · I</button></div>`;
+  if (libSer === 'GEO') {
+    openModal(`<h2>${icon('book').replace('<svg', '<svg style="width:22px;height:22px;vertical-align:-4px"')} Querschnittsbibliothek – Geometrie</h2><p class="kv">Abmessungen eingeben – Fläche A, Trägheitsmoment I<sub>y</sub> und Höhe h werden berechnet.</p>${tabs}${geoBody()}`);
+    geoWire(); return;
+  }
+  const L = PROFILES[libSer];
+  const has = n => model.sections.find(s => s.name === n);
+  openModal(`<h2>${icon('book').replace('<svg', '<svg style="width:22px;height:22px;vertical-align:-4px"')} Querschnittsbibliothek – Walzprofile</h2>
+  <p class="kv">Werte nach Euronorm (I-Profile mit parallelen Flanschflächen). Mit ${icon('plus').replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')} wird das Profil als neuer Querschnitt angelegt (Material des gerade bearbeiteten Querschnitts, ohne N-Verformungen); A, I<sub>y</sub> und h lassen sich danach im Querschnittsdialog noch ändern.</p>
+  ${tabs}
+  <div style="max-height:52vh;overflow:auto;border:1px solid #e3e6ec;border-radius:6px"><table class="t" style="width:100%;margin:0"><tr style="position:sticky;top:0;background:#f4f6fa"><th class="l">Profil</th><th>h [mm]</th><th>A [cm²]</th><th>I<sub>y</sub> [cm⁴]</th><th>EI [kNm²]<br><small>E = 210000</small></th><th></th></tr>
+  ${L.map((r, i) => { const n = libSer + ' ' + r[0], e = has(n); return `<tr><td class="l"><b>${n}</b></td><td>${r[1]}</td><td>${fmt(r[2])}</td><td>${fmt(r[3])}</td><td>${fmt(210000 * r[3] * 1e-5)}</td><td>${e ? `<span class="kv" style="white-space:nowrap">vorhanden ${ib('qs', '<b>Querschnitt öffnen</b>', 'qsopen:' + e.id, { sm: true })}</span>` : ib('plus', `<b>${n} übernehmen</b>als neuen Querschnitt anlegen`, `libadd:${libSer}:${i}`, { sm: true })}</td></tr>`; }).join('')}</table></div>
+  <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="mbtn" data-act="qsopen">Zurück zu den Querschnitten</button></div>`);
+}
 function qsModal(id) {
   if (id && secById(id)) qsEdit = id; if (!secById(qsEdit)) qsEdit = model.sections[0].id;
   const q = secById(qsEdit), w = matById(q.mat) || model.materials[0]; const used = model.members.filter(m => m.sec === q.id).map(m => m.id);
   const fi = (lab, key, val, o) => `<label${o && o.tip ? ` data-tip="${esc(o.tip)}"` : ''}${o && o.dis ? ' style="opacity:.45"' : ''}><span>${lab}</span><input data-${o && o.mat ? 'mat' : 'qs'}="${key}" value="${typeof val === 'number' ? String(val).replace('.', ',') : esc(val)}"${o && o.dis ? ' disabled' : ''}></label>`;
   const C = !!q.custom;
-  const G = w.E / (2 * (1 + w.nu));
+  const G = w.G || w.E / (2 * (1 + w.nu));
   openModal(`<h2>${icon('qs').replace('<svg', '<svg style="width:22px;height:22px;vertical-align:-4px"')} Querschnitte und Material</h2>
   <div class="row"><label style="display:flex;gap:6px;align-items:center"><b>Querschnitt</b><select id="qsSel" style="font:inherit;padding:4px 6px;border:1px solid #d9dde5;border-radius:6px;min-width:200px">${model.sections.map(s => `<option value="${s.id}"${s.id === q.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
-  ${ib('plus', '<b>Neuer Querschnitt</b>mit den Werten des IPE 300 / S235 als Vorlage', 'qsnew', { sm: true })}${ib('copy', '<b>Querschnitt kopieren</b>als Vorlage für einen ähnlichen Querschnitt', 'qscopy', { sm: true })}${ib('trash', '<b>Querschnitt löschen</b>nur möglich, wenn kein Stab ihn verwendet', 'qsdel', { sm: true, cls: 'danger', dis: used.length > 0 || model.sections.length < 2 })}</div>
+  ${ib('plus', '<b>Neuer Querschnitt</b>mit den Werten des IPE 300 / S235 als Vorlage', 'qsnew', { sm: true })}${ib('book', '<b>Querschnittsbibliothek</b>Walzprofile IPE, HEA, HEB, HEM (tabellierte Werte) sowie Rechteck, Kreis, Kreisring, T-Profil und einfachsymmetrisches I-Profil (A, I<sub>y</sub>, h werden berechnet)', 'lib', { sm: true })}${ib('copy', '<b>Querschnitt kopieren</b>als Vorlage für einen ähnlichen Querschnitt', 'qscopy', { sm: true })}${ib('trash', '<b>Querschnitt löschen</b>nur möglich, wenn kein Stab ihn verwendet', 'qsdel', { sm: true, cls: 'danger', dis: used.length > 0 || model.sections.length < 2 })}</div>
   <p class="kv">${used.length ? `Verwendet von Stab ${used.join(', ')} – Änderungen wirken auf alle diese Stäbe.` : 'Derzeit keinem Stab zugeordnet.'}</p>
   <h3>Querschnitt</h3><div class="fld">${fi('Bezeichnung', 'name', q.name)}${fi('Fläche A [cm²]', 'A', q.A, { dis: C })}${fi('Flächenträgheitsmoment I<sub>y</sub> [cm⁴]', 'I', q.I, { dis: C })}${fi('Querschnittshöhe h [cm]', 'h', q.h, { tip: 'Nur für die Temperaturdifferenz ΔT benötigt: κ = α<sub>T</sub>·ΔT/h' })}</div>
-  <h3>Material</h3><div class="row"${C ? ' style="opacity:.45"' : ''}><label style="display:flex;gap:6px;align-items:center">zugeordnet<select id="matSel"${C ? ' disabled' : ''} style="font:inherit;padding:4px 6px;border:1px solid #d9dde5;border-radius:6px;min-width:180px">${model.materials.map(m => `<option value="${m.id}"${m.id === w.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>${ib('plus', '<b>Neues Material</b>Kopie des aktuellen Materials anlegen und zuordnen', 'matnew', { sm: true, dis: C })}${ib('trash', '<b>Material löschen</b>nur möglich, wenn kein Querschnitt es verwendet', 'matdel', { sm: true, cls: 'danger', dis: C || model.sections.some(s => s.mat === w.id && s.id !== q.id) || model.materials.length < 2 })}</div>
-  <div class="fld">${fi('Bezeichnung', 'name', w.name, { mat: 1, dis: C })}${fi('E-Modul E [N/mm²]', 'E', w.E, { mat: 1, dis: C })}${fi('Querdehnzahl ν', 'nu', w.nu, { mat: 1, dis: C })}${fi('α<sub>T</sub> [1/K]', 'alphaT', w.alphaT, { mat: 1, tip: C ? 'Bleibt aktiv: wird für Temperaturlasten benötigt.' : '' })}</div>
-  <p class="kv">Schubmodul G = E / (2·(1 + ν)) = ${fmt(G)} N/mm² (nur zur Information – Schubverformungen werden vernachlässigt). ${model.sections.filter(s => s.mat === w.id).length > 1 ? 'Dieses Material wird von mehreren Querschnitten verwendet.' : ''}</p>
+  <h3>Material</h3><div class="row"${C ? ' style="opacity:.45"' : ''}><label style="display:flex;gap:6px;align-items:center">zugeordnet<select id="matSel"${C ? ' disabled' : ''} style="font:inherit;padding:4px 6px;border:1px solid #d9dde5;border-radius:6px;min-width:180px">${model.materials.map(m => `<option value="${m.id}"${m.id === w.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>${ib('plus', '<b>Neues Material</b>Kopie des aktuellen Materials anlegen und zuordnen', 'matnew', { sm: true, dis: C })}${ib('book', '<b>Materialbibliothek</b>Baustahl S235/S355/S460, Beton C12/15 … C90/105 (DIN EN 1992-1-1), Nadelholz und Brettschichtholz auswählen', 'matlib', { sm: true, dis: C })}${ib('trash', '<b>Material löschen</b>nur möglich, wenn kein Querschnitt es verwendet', 'matdel', { sm: true, cls: 'danger', dis: C || model.sections.some(s => s.mat === w.id && s.id !== q.id) || model.materials.length < 2 })}</div>
+  <div class="fld">${fi('Bezeichnung', 'name', w.name, { mat: 1, dis: C })}${fi('E-Modul E [N/mm²]', 'E', w.E, { mat: 1, dis: C })}${w.G ? `<label><span>Schubmodul G [N/mm²]</span><input value="${fmt(w.G)} (tabelliert)" disabled></label>` : fi('Querdehnzahl ν', 'nu', w.nu, { mat: 1, dis: C })}${fi('α<sub>T</sub> [1/K]', 'alphaT', w.alphaT, { mat: 1, tip: C ? 'Bleibt aktiv: wird für Temperaturlasten benötigt.' : '' })}</div>
+  <p class="kv">${w.G ? `Schubmodul G = ${fmt(G)} N/mm² (Tabellenwert, Holz ist anisotrop)` : `Schubmodul G = E / (2·(1 + ν)) = ${fmt(G)} N/mm²`} (nur zur Information – Schubverformungen werden vernachlässigt). ${model.sections.filter(s => s.mat === w.id).length > 1 ? 'Dieses Material wird von mehreren Querschnitten verwendet.' : ''}</p>
   <h3>Steifigkeiten</h3>
   <label style="display:flex;gap:8px;align-items:center;margin:4px 0" data-tip="<b>Steifigkeiten selbst definieren</b>EI (und bei N-Verformungen EA) direkt eingeben statt aus E·I bzw. E·A zu berechnen. A, I<sub>y</sub> und E-Modul sind dann ohne Wirkung."><input type="checkbox" id="qsC"${C ? ' checked' : ''}> Steifigkeiten selbst definieren</label>
   <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" id="qsN"${q.withN ? ' checked' : ''}> N-Verformungen berücksichtigen</label>
@@ -2018,6 +2139,21 @@ function doAct(a, ev) {
     case 'disp': { const dp = disp[step]; if (p1 === 'def') dp.def = !dp.def; else if (p1 === 'R') dp.R = !dp.R; else { if (dp.def) { dp.def = false; dp[p1] = true; } else dp[p1] = !dp[p1]; } renderTools(); renderPanel(); draw(); return; }
     case 'fontUp': case 'fontDown': uiScale = Math.max(0.7, Math.min(1.8, +(uiScale + (k === 'fontUp' ? 0.1 : -0.1)).toFixed(2))); try { localStorage.setItem('kgv_fs', uiScale); } catch (er) { } applyScale(); render(); flash(`Schriftgröße ${Math.round(uiScale * 100)} %`, true); return;
     case 'qsopen': qsModal(p1); return;
+    case 'lib': libModal(); return;
+    case 'libser': libModal(p1); return;
+    case 'matlib': matLibModal(); return;
+    case 'matgrp': matLibModal(p1); return;
+    case 'matadd': { const r = MATLIB[p1].items[+p2]; const q = secById(qsEdit); if (!q) return; let w = model.materials.find(m => m.name === r.name);
+      if (!w) { w = { id: 'W' + (model.nextMat++), name: r.name, E: r.E, nu: r.nu != null ? r.nu : 0.3, alphaT: r.alphaT }; if (r.G) w.G = r.G; model.materials.push(w); }
+      q.mat = w.id; invalidate(true); flash(`${r.name} dem Querschnitt ${q.name} zugeordnet.`, true); qsModal(); return; }
+    case 'geot': geo.type = p1; libModal('GEO'); return;
+    case 'geoadd': { const r = geoCalc(geo); if (r.err) return; const rd = x => +x.toPrecision(5);
+      const cur = secById(qsEdit); const mat = (cur && !cur.custom && matById(cur.mat)) ? cur.mat : model.materials[0].id; const id = 'Q' + (model.nextSec++);
+      let nm = r.name, n = 2; while (model.sections.some(s => s.name === nm)) nm = r.name + ' (' + (n++) + ')';
+      model.sections.push({ id, name: nm, A: rd(r.A), I: rd(r.I), h: rd(r.h), mat, withN: false, custom: false }); invalidate(true); flash(`${nm} als Querschnitt angelegt.`, true); qsModal(id); return; }
+    case 'libadd': { const r = PROFILES[p1][+p2]; const nm = p1 + ' ' + r[0]; const ex = model.sections.find(s => s.name === nm); if (ex) { qsModal(ex.id); return; }
+      const cur = secById(qsEdit); const mat = (cur && !cur.custom && matById(cur.mat)) ? cur.mat : model.materials[0].id; const id = 'Q' + (model.nextSec++);
+      model.sections.push({ id, name: nm, A: r[2], I: r[3], h: r[1] / 10, mat, withN: false, custom: false }); invalidate(true); flash(`${nm} als Querschnitt angelegt.`, true); qsModal(id); return; }
     case 'qsnew': { const id = 'Q' + (model.nextSec++); model.sections.push(Object.assign(defSection(id, model.materials[0].id), { name: 'Querschnitt ' + id.slice(1) })); invalidate(true); qsModal(id); return; }
     case 'qscopy': { const q = secById(qsEdit); const id = 'Q' + (model.nextSec++); model.sections.push(Object.assign({}, q, { id, name: q.name + ' (Kopie)' })); invalidate(true); qsModal(id); return; }
     case 'qsdel': { const q = secById(qsEdit); if (model.members.some(m => m.sec === q.id) || model.sections.length < 2) return; model.sections = model.sections.filter(s => s !== q); if (settings.EIcSec === q.id) settings.EIcSec = ''; invalidate(true); qsModal(model.sections[0].id); return; }
@@ -2037,15 +2173,17 @@ function doAct(a, ev) {
     case 'delmemp': hidePop(); deleteMember(memById(+p1)); sel = null; invalidate(); return;
     case 'angset': { const n = nodeById(+p1); if (n && n.support) { n.support.angle = +p2; const ai = $('angIn'); if (ai) ai.value = p2; invalidate(); } return; }
     case 'angrot': { const n = nodeById(+p1); if (n && n.support) { let a = (n.support.angle || 0) + (+p2); while (a > 180) a -= 360; while (a <= -180) a += 360; n.support.angle = a; const ai = $('angIn'); if (ai) ai.value = a; invalidate(); } return; }
-    case 'clearAll': if (!model.nodes.length || window.confirm('Wirklich das gesamte System löschen?')) { model = blankModel(); settings.curSec = 'Q1'; settings.EIcSec = 'Q1'; xs = []; sel = null; drawStart = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; invalidate(); } return;
-    case 'new': if (confirmAction('Aktuelles System verwerfen?')) { fileHandle = null; fileName = 'system.json'; model = blankModel(); xs = []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; fitView(); invalidate(); } return;
+    case 'clearAll': confirmAction('Wirklich das gesamte System löschen?', () => { model = blankModel(); settings.curSec = 'Q1'; settings.EIcSec = 'Q1'; xs = []; sel = null; drawStart = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; invalidate(); }, !model.nodes.length); return;
+    case 'fnok': fnOk(); return;
+    case 'cfmok': { closeModal(); const f = pendingCfm; pendingCfm = null; if (f) f(); return; }
+    case 'new': confirmAction('Neues Projekt beginnen? Das aktuelle System wird verworfen (vorher ggf. speichern).', () => { fileHandle = null; fileName = 'system.json'; model = blankModel(); settings.curSec = 'Q1'; settings.EIcSec = 'Q1'; settings.lcView = 'all'; settings.lcCalc = 1; settings.lcNew = 1; xs = []; sel = null; sel6 = null; drawStart = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; fitView(); invalidate(); }); return;
     case 'open': openFile(); return;
     case 'save': saveFile(false); return;
     case 'saveAs': saveFile(true); return;
     case 'report': printReport(); return;
     case 'repall': document.querySelectorAll('[data-rep]').forEach(c => c.checked = true); return;
     case 'repnone': document.querySelectorAll('[data-rep]').forEach(c => c.checked = false); return;
-    case 'repgo': { const o = repCollect(); if (!Object.values(o).some(Boolean)) { alert('Bitte mindestens einen Inhalt auswählen.'); return; } doPrint(o); return; }
+    case 'repgo': { const o = repCollect(); if (!Object.values(o).some(Boolean)) { flash('Bitte mindestens einen Inhalt auswählen.'); return; } doPrint(o); return; }
     case 'touch': touchMode = !touchMode; try { localStorage.setItem('kgv_touch', touchMode ? '1' : '0'); } catch (er) { } tPend = null; pinch = null; touches.clear(); render(); flash(touchMode ? 'Fingereingabe eingeschaltet: Fadenkreuz über dem Finger positionieren und loslassen. Zwei Finger: Zoom/Verschieben.' : 'Fingereingabe ausgeschaltet.', true); return;
     case 'examples': showExamples(); return;
     case 'ex': loadExample(+p1); return;
@@ -2065,7 +2203,7 @@ function doAct(a, ev) {
     case 'addnl': nodeById(+p1).nl.push({ lc: settings.lcNew, Fx: 0, Fz: 10, M: 0 }); invalidate(); return;
     case 'delnl': nodeById(+p1).nl.splice(+p2, 1); hidePop(); invalidate(); return;
     case 'lcnew': { const id = model.nextLC++; model.loadCases.push({ id, name: 'Lastfall ' + id }); settings.lcNew = id; invalidate(true); return; }
-    case 'lcdel': { const id = +p1; if (model.loadCases.length < 2) return; if (lcCount(id) && !window.confirm(`${lcLabel(id)} mit ${lcCount(id)} Last(en) löschen?`)) return; model.loadCases = model.loadCases.filter(c => c.id !== id); model.nodes.forEach(n => n.nl = n.nl.filter(e => +e.lc !== id)); model.members.forEach(m => m.loads = m.loads.filter(l => +l.lc !== id)); invalidate(true); return; }
+    case 'lcdel': { const id = +p1; if (model.loadCases.length < 2) return; confirmAction(`${lcLabel(id)} mit ${lcCount(id)} Last(en) löschen?`, () => { model.loadCases = model.loadCases.filter(c => c.id !== id); model.nodes.forEach(n => n.nl = n.nl.filter(e => +e.lc !== id)); model.members.forEach(m => m.loads = m.loads.filter(l => +l.lc !== id)); invalidate(true); }, !lcCount(id)); return; }
     case 'lpok': hidePop(); sel = null; renderPanel(); draw(); return;
     case 'draftok': lastApplied = ''; setTool('select'); return;
     case 'delload': memById(+p1).loads.splice(+p2, 1); invalidate(); return;
@@ -2073,13 +2211,20 @@ function doAct(a, ev) {
     case 'cntshow': cnt.show = !cnt.show; render(); return;
     case 'delx': xs.splice(+p1, 1); invalidate(true); return;
     case 'resetX': xs = []; invalidate(true); return;
-    case 'suggest': if (xs.length && !confirmAction('Ihre Auswahl durch einen Vorschlag ersetzen?')) return; xs = KGV.suggest(an.sys); invalidate(true); return;
+    case 'suggest': confirmAction('Ihre Auswahl durch einen Vorschlag ersetzen?', () => { xs = KGV.suggest(an.sys); invalidate(true); }, !xs.length); return;
     case 'addxs': hidePop(); xs.push({ kind: 'sup', nid: +p1, comp: +p2 }); invalidate(true); return;
     case 'hidepop': hidePop(); return;
     case 'curx': curX = +p1; render(); return;
   }
 }
-function confirmAction(t) { return !model.members.length || window.confirm(t); }
+// Eigene Rückfrage statt window.confirm (wird in eingebetteten Seiten/Vorschauen oft blockiert)
+let pendingCfm = null;
+function confirmAction(t, fn, skip) {
+  if (skip === undefined) skip = !model.members.length;
+  if (skip) { fn(); return; }
+  pendingCfm = fn;
+  openModal(`<h2>Rückfrage</h2><p>${esc(t)}</p><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="mbtn" data-act="closemodal">Abbrechen</button><button class="mbtn pri" data-act="cfmok">OK</button></div>`);
+}
 function goStep(s) { if (!stepAllowed(s)) return; step = s; sel6 = null; sel = null; drawStart = null; hidePop(); tool = s === 1 ? 'select' : s === 3 ? 'xM' : 'pan'; if (s === 5 && curX > xs.length) curX = 1; render(); }
 let lastWide = false;
 function applyScale() { ['panel', 'tip', 'modalin'].forEach(id => { const e = $(id); if (e) e.style.zoom = uiScale; }); const st = $('status'); if (st) st.style.fontSize = (12 * uiScale) + 'px'; const pj = $('projIn'); if (pj) pj.style.fontSize = (12.5 * uiScale) + 'px'; }
@@ -2091,12 +2236,23 @@ function download(name, data) { const blob = new Blob([data], { type: 'applicati
 async function openFile() {
   if (window.showOpenFilePicker) {
     try { const [h] = await window.showOpenFilePicker({ types: [{ description: 'Kraftgrößenverfahren-System', accept: { 'application/json': ['.json'] } }] }); const f = await h.getFile(); const d = JSON.parse(await f.text()); if (!d.model) throw new Error('x'); fileHandle = h; fileName = h.name; model = d.model; settings = Object.assign(defSettings(), d.settings || {}); xs = d.xs || []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; fitView(); invalidate(); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; if (e && e.message === 'x') { alert('Datei konnte nicht gelesen werden.'); return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; if (e && e.message === 'x') { flash('Datei konnte nicht gelesen werden.'); return; } }
   }
   $('fileIn').click();
 }
 async function writeHandle(h) { const w = await h.createWritable(); await w.write(fileData()); await w.close(); }
 function suggestName() { if (fileName === 'system.json' && model.project) { const b = model.project.split('\n')[0].replace(/^Beispiel:\s*/, '').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 60); if (b) return b + '.json'; } return fileName; }
+// Dateiname im eigenen Dialog abfragen (window.prompt wird in eingebetteten Seiten oft blockiert)
+function askFileName() {
+  openModal(`<h2>Speichern unter …</h2><p>Die Datei wird als Download gespeichert (Ordner gemäß Browser-Einstellung).</p><label style="display:block;margin-top:8px">Dateiname<br><input id="fnIn" value="${esc(fileName)}" style="width:100%;box-sizing:border-box;font:inherit;padding:6px 8px;margin-top:4px;border:1px solid #aab;border-radius:6px"></label><div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="mbtn" data-act="closemodal">Abbrechen</button><button class="mbtn pri" data-act="fnok">Speichern</button></div>`);
+  const i = $('fnIn'); i.focus(); i.setSelectionRange(0, i.value.replace(/\.json$/i, '').length);
+  i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doAct('fnok'); } });
+}
+function fnOk() {
+  const n = ($('fnIn').value || '').trim().replace(/[\\/:*?"<>|]+/g, ''); if (!n) { $('fnIn').focus(); return; }
+  fileName = /\.json$/i.test(n) ? n : n + '.json'; fileHandle = null; closeModal(); renderTools();
+  download(fileName, fileData()); flash(`„${fileName}“ wird heruntergeladen.`, true);
+}
 async function saveFile(asNew) {
   if (fileName === 'system.json') fileName = suggestName();
   if (!asNew && fileHandle) { try { await writeHandle(fileHandle); flash(`Gespeichert in „${fileName}“.`, true); return; } catch (e) { fileHandle = null; } }
@@ -2105,13 +2261,13 @@ async function saveFile(asNew) {
       try { const h = await window.showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'Kraftgrößenverfahren-System', accept: { 'application/json': ['.json'] } }] }); await writeHandle(h); fileHandle = h; fileName = h.name; renderSteps(); flash(`Gespeichert als „${fileName}“.`, true); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
-    if (asNew) { const n = window.prompt('Dateiname:', fileName); if (!n) return; fileName = /\.json$/i.test(n.trim()) ? n.trim() : n.trim() + '.json'; }
+    if (asNew) { askFileName(); return; }
   }
   download(fileName, fileData()); flash(`„${fileName}“ wird heruntergeladen.`, true);
 }
 $('fileIn').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return; fileName = f.name; fileHandle = null; const rd = new FileReader();
-  rd.onload = () => { try { const d = JSON.parse(rd.result); if (!d.model) throw 0; model = d.model; settings = Object.assign(defSettings(), d.settings || {}); xs = d.xs || []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; fitView(); invalidate(); } catch (er) { alert('Datei konnte nicht gelesen werden.'); } };
+  rd.onload = () => { try { const d = JSON.parse(rd.result); if (!d.model) throw 0; model = d.model; settings = Object.assign(defSettings(), d.settings || {}); xs = d.xs || []; sel = null; step = 1; cnt = { r: '', v: '', p: '', ns: '', checked: false, show: false }; fitView(); invalidate(); } catch (er) { flash('Datei konnte nicht gelesen werden.'); } };
   rd.readAsText(f); e.target.value = '';
 });
 
@@ -2299,7 +2455,7 @@ function reportHtml(o) {
   const nlr = []; model.nodes.forEach(n => (n.nl || []).forEach(e => nlr.push(`<tr><td class="l">${lcShort(e.lc)}</td><td>${n.id}</td><td>${fmt(+e.Fx || 0)}</td><td>${fmt(+e.Fz || 0)}</td><td>${fmt(+e.M || 0)}</td></tr>`)));
   if (nlr.length) body += `<h3>Knotenlasten</h3><table class="t"><tr><th class="l">Lastfall</th><th>Knoten</th><th>F<sub>x</sub> [kN]</th><th>F<sub>z</sub> [kN]</th><th>M [kNm]</th></tr>${nlr.join('')}</table>`;
   const usedS = model.sections.filter(q => model.members.some(m => m.sec === q.id)); const usedM = model.materials.filter(w => usedS.some(q => q.mat === w.id && !q.custom));
-  if (usedM.length) body += `<h3>Material</h3><table class="t"><tr><th class="l">Bezeichnung</th><th>E [N/mm²]</th><th>ν</th><th>G [N/mm²]</th><th>α<sub>T</sub> [1/K]</th></tr>${usedM.map(w => `<tr><td class="l">${esc(w.name)}</td><td>${fmt(w.E)}</td><td>${fmt(w.nu)}</td><td>${fmt(w.E / (2 * (1 + w.nu)))}</td><td>${fmt(w.alphaT)}</td></tr>`).join('')}</table>`;
+  if (usedM.length) body += `<h3>Material</h3><table class="t"><tr><th class="l">Bezeichnung</th><th>E [N/mm²]</th><th>ν</th><th>G [N/mm²]</th><th>α<sub>T</sub> [1/K]</th></tr>${usedM.map(w => `<tr><td class="l">${esc(w.name)}</td><td>${fmt(w.E)}</td><td>${w.G ? '–' : fmt(w.nu)}</td><td>${fmt(w.G || w.E / (2 * (1 + w.nu)))}</td><td>${fmt(w.alphaT)}</td></tr>`).join('')}</table>`;
   body += `<h3>Querschnitte und Steifigkeiten</h3><table class="t"><tr><th class="l">Querschnitt</th><th class="l">Material</th><th>A [cm²]</th><th>I<sub>y</sub> [cm⁴]</th><th>h [cm]</th><th>EA [kN]</th><th>EI [kNm²]</th><th>EI/EI<sub>c</sub></th></tr>${usedS.map(q => `<tr><td class="l">${esc(q.name)}</td><td class="l">${q.custom ? 'Steifigkeiten selbst definiert' : esc(matById(q.mat).name)}</td><td>${q.custom ? '–' : fmt(q.A)}</td><td>${q.custom ? '–' : fmt(q.I)}</td><td>${fmt(q.h)}</td><td>${q.withN ? fmt(secEA(q)) : '∞'}</td><td>${fmt(secEI(q))}</td><td>${fmt(secEI(q) / settings.EIc)}</td></tr>`).join('')}</table>`;
   body += `<h3>Stäbe</h3><table class="t"><tr><th>Stab</th><th>a → e</th><th>L [m]</th><th class="l">Querschnitt</th><th>EI/EI<sub>c</sub></th><th class="l">Gelenke</th></tr>${model.members.map(m => { const L = Math.hypot(nodeById(m.n2).x - nodeById(m.n1).x, nodeById(m.n2).z - nodeById(m.n1).z); const g = ['s', 'e'].map(e => ['N', 'V', 'M'].filter(c => m.rel[e][c]).map(c => `${c}-Gelenk ${e === 's' ? 'Anfang' : 'Ende'}`).join(', ')).filter(Boolean).join(', '); return `<tr><td>${m.id}</td><td>${m.n1} → ${m.n2}</td><td>${fmt(L)}</td><td class="l">${esc(secById(m.sec).name)}</td><td>${fmt(+m.EIk)}</td><td class="l">${g || '–'}</td></tr>`; }).join('')}</table>`;
   const ld = []; model.members.forEach(m => m.loads.forEach(l => {
